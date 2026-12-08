@@ -1158,7 +1158,7 @@ export function ChatThread({
       />
 
       {/* Thread Header */}
-      <header className="h-16 px-4 sm:px-6 bg-surface border-b border-hairline flex items-center justify-between gap-4 shrink-0">
+      <header className="neon-header-bar rgb-hairline-bottom h-16 px-4 sm:px-6 bg-surface border-b border-hairline flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -1308,7 +1308,11 @@ export function ChatThread({
                         ? 'Join group call (voice)'
                         : 'Group voice call'
                 }
-                className="w-9 h-9 rounded-lg inline-flex items-center justify-center text-brand-deep hover:bg-brand-tint/70 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className={`w-9 h-9 rounded-xl inline-flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                  neonTheme
+                    ? 'neu-tile text-[#00ffcc]'
+                    : 'text-brand-deep hover:bg-brand-tint/70'
+                }`}
               >
                 <Phone className="w-4 h-4" />
               </button>
@@ -1333,7 +1337,11 @@ export function ChatThread({
                         ? 'Join group call (video)'
                         : 'Group video call'
                 }
-                className="w-9 h-9 rounded-lg inline-flex items-center justify-center text-brand-deep hover:bg-brand-tint/70 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className={`w-9 h-9 rounded-xl inline-flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                  neonTheme
+                    ? 'neu-tile text-[#ff5ca3]'
+                    : 'text-brand-deep hover:bg-brand-tint/70'
+                }`}
               >
                 <Video className="w-4 h-4" />
               </button>
@@ -1348,10 +1356,14 @@ export function ChatThread({
             }}
             aria-label="Search messages in conversation"
             aria-pressed={searchOpen}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
               searchOpen
-                ? 'bg-brand-tint text-brand-deep'
-                : 'text-ink-secondary hover:bg-canvas hover:text-ink'
+                ? neonTheme
+                  ? 'rgb-nav-pill-active'
+                  : 'bg-brand-tint text-brand-deep'
+                : neonTheme
+                  ? 'neu-tile text-ink-secondary hover:text-ink'
+                  : 'text-ink-secondary hover:bg-canvas hover:text-ink'
             }`}
           >
             <Search className="w-4 h-4" />
@@ -1361,10 +1373,14 @@ export function ChatThread({
             onClick={onToggleInfo}
             aria-label="Toggle conversation details"
             aria-pressed={infoOpen}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
               infoOpen
-                ? 'bg-brand-tint text-brand-deep'
-                : 'text-ink-secondary hover:bg-canvas hover:text-ink'
+                ? neonTheme
+                  ? 'rgb-nav-pill-active'
+                  : 'bg-brand-tint text-brand-deep'
+                : neonTheme
+                  ? 'neu-tile text-ink-secondary hover:text-ink'
+                  : 'text-ink-secondary hover:bg-canvas hover:text-ink'
             }`}
           >
             <Info className="w-4 h-4" />
@@ -1755,14 +1771,22 @@ export function ChatThread({
                           )}
 
                           <div
-                            className={`rounded-xl px-3.5 py-2 border transition-shadow ${bubbleFontClass} leading-[1.45] break-words ${
+                            className={`rounded-2xl ${
+                              !groupedWithPrev
+                                ? isOwn
+                                  ? 'rounded-tr-sm'
+                                  : 'rounded-tl-sm'
+                                : ''
+                            } px-3.5 py-2.5 border transition-shadow ${bubbleFontClass} leading-[1.45] break-words ${
                               isHighlighted ? 'ring-2 ring-brand ring-offset-1 ring-offset-transparent' : ''
                             } ${
                               msg.isAutoReply
                                 ? 'bg-[#f8f5ef] dark:bg-[#232018] border-[#dbd2c5] dark:border-[#3e3727] text-[#283330] dark:text-[#ece5d5]'
                                 : isOwn
                                   ? 'bg-brand-tint dark:bg-[#12453e] neon-bubble-out border-[#bfdfd9] dark:border-[#1e645b] text-[#112926] dark:text-[#e9f7f4]'
-                                  : 'bg-surface neon-bubble-in border-hairline text-ink'
+                                  : msg.senderIsBot
+                                    ? 'bg-surface neon-bubble-bot border-hairline text-ink'
+                                    : 'bg-surface neon-bubble-in border-hairline text-ink'
                             }`}
                           >
                             {msg.replyTo && (
@@ -1950,13 +1974,12 @@ export function ChatThread({
           <div ref={bottomRef} />
         </div>
         </div>
-      </div>
 
-      {/* Composer Footer */}
+      {/* Floating Bottom Composer Bar (hovers cleanly over the continuous Matrix canvas in Neon mode) */}
       <footer
-        className={`px-4 sm:px-6 shrink-0 ${
+        className={`relative z-20 px-3.5 sm:px-6 shrink-0 ${
           neonTheme
-            ? 'bg-[#05080a]/92 backdrop-blur-md border-t border-[#00ffcc]/20 py-3.5 sm:py-4'
+            ? 'bg-gradient-to-t from-[#080a0f]/94 via-[#080a0f]/52 to-transparent pt-2.5 pb-4 sm:pb-5'
             : 'bg-surface border-t border-hairline py-3'
         }`}
       >
@@ -1994,7 +2017,7 @@ export function ChatThread({
           )}
 
           {(replyTo || editingMsg) && (
-            <div className="mb-2 px-3 py-2 rounded-lg bg-canvas border border-hairline flex items-center justify-between gap-3 text-xs">
+            <div className="neon-reply-bar mb-2 px-3 py-2 rounded-lg bg-canvas border border-hairline flex items-center justify-between gap-3 text-xs">
               <div className="min-w-0">
                 <span className="font-medium text-brand-deep">
                   {editingMsg
@@ -2408,7 +2431,7 @@ export function ChatThread({
                     title="Record voice message"
                     className={
                       neonTheme
-                        ? 'h-10 w-10 rounded-full text-[#00ffcc]/80 hover:text-[#00ffcc] hover:bg-[#00ffcc]/12 disabled:opacity-45 inline-flex items-center justify-center transition-colors shrink-0'
+                        ? 'h-10 w-10 rounded-full text-[#ff5ca3]/85 hover:text-[#ff5ca3] hover:bg-[#ff2a85]/14 disabled:opacity-45 inline-flex items-center justify-center transition-colors shrink-0'
                         : 'h-11 w-11 rounded-lg border border-hairline-strong bg-surface-muted hover:bg-brand-tint hover:border-brand-border text-ink-secondary hover:text-brand-deep disabled:opacity-45 inline-flex items-center justify-center transition-colors shrink-0'
                     }
                   >
@@ -2422,7 +2445,7 @@ export function ChatThread({
                   onClick={() => void handleSubmit()}
                   className={
                     neonTheme
-                      ? 'neon-send-btn h-10 px-4 rounded-full disabled:cursor-not-allowed text-sm font-semibold font-mono inline-flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0'
+                      ? 'neon-send-btn h-10 px-4 rounded-full disabled:cursor-not-allowed text-sm font-semibold inline-flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0'
                       : 'h-11 px-4 rounded-lg bg-brand hover:bg-brand-strong disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0'
                   }
                 >
@@ -2434,6 +2457,7 @@ export function ChatThread({
           )}
         </div>
       </footer>
+      </div>
     </section>
   );
 }

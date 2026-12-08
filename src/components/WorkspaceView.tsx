@@ -1,6 +1,7 @@
 import {
+  ArrowLeft,
   Camera,
-  CircleUserRound,
+  CircleDashed,
   Link2,
   Loader2,
   MessageSquare,
@@ -61,7 +62,7 @@ import { evictCachedStatusMedia, StatusViewerModal } from './StatusViewerModal';
 import { VideoCallModal } from './VideoCallModal';
 import type { ActiveCallSession } from './VideoCallModal';
 
-type SidebarTab = 'chats' | 'groups' | 'profile' | 'calls';
+type SidebarTab = 'chats' | 'updates' | 'groups' | 'calls' | 'profile';
 
 interface WorkspaceViewProps {
   token: string;
@@ -873,6 +874,13 @@ export function WorkspaceView({
     return myStatusGroup ? [myStatusGroup, ...merged] : merged;
   }, [profileStories, groupStories, myStatusGroup]);
 
+  const unseenUpdatesCount = useMemo(
+    () =>
+      profileStories.filter((g) => !g.isSelf && g.hasUnseen).length +
+      groupStories.filter((g) => g.hasUnseen).length,
+    [profileStories, groupStories],
+  );
+
   const viewerGroups = useMemo(() => {
     if (!statusViewerState) return [];
     if (statusViewerState.pool === 'profile') return profileStories;
@@ -1318,11 +1326,13 @@ export function WorkspaceView({
   }
 
   const searchPlaceholder =
-    sidebarTab === 'groups'
-      ? 'Search groups...'
-      : sidebarTab === 'calls'
-        ? 'Search call history...'
-        : 'Search chats...';
+    sidebarTab === 'updates'
+      ? 'Search status updates...'
+      : sidebarTab === 'groups'
+        ? 'Search groups...'
+        : sidebarTab === 'calls'
+          ? 'Search call history...'
+          : 'Search chats...';
 
   function renderConversationItem(conv: ConversationSummary, showMemberMeta = false) {
     const isActive = mainMode === 'chat' && conv.id === activeConvId;
@@ -1340,8 +1350,8 @@ export function WorkspaceView({
     return (
       <li key={conv.id}>
         <div
-          className={`w-full px-4 py-2.5 flex items-center gap-3 transition-colors ${
-            isActive ? 'bg-brand-tint/80' : 'hover:bg-surface-muted'
+          className={`neon-msg-row w-full px-4 py-2.5 flex items-center gap-3 transition-colors ${
+            isActive ? 'bg-brand-tint/80 neon-msg-row-active' : 'hover:bg-surface-muted'
           }`}
         >
           {storyGroup ? (
@@ -1460,8 +1470,14 @@ export function WorkspaceView({
                 )}
               </p>
               {conv.unreadCount > 0 && (
-                <span className="font-mono text-[11px] font-semibold tabular-nums text-brand-deep shrink-0">
-                  {conv.unreadCount}
+                <span
+                  className={
+                    theme === 'neon'
+                      ? 'rgb-unread-badge min-w-[20px] h-[20px] px-1.5 rounded-full font-mono text-[10px] font-bold tabular-nums inline-flex items-center justify-center shrink-0'
+                      : 'min-w-[20px] h-[20px] px-1.5 rounded-full bg-brand text-white font-mono text-[10px] font-bold tabular-nums inline-flex items-center justify-center shrink-0'
+                  }
+                >
+                  {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
                 </span>
               )}
             </div>
@@ -1479,74 +1495,81 @@ export function WorkspaceView({
           mobileShowDetail ? 'hidden md:flex' : 'flex'
         } w-full md:w-[324px] lg:w-[344px] shrink-0 flex-col bg-surface border-r border-hairline h-full`}
       >
-        {/* Compact Top Brand Header (56px mobile, 64px desktop to align with thread header) */}
-        <div className="h-14 md:h-16 px-4 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
+        {/* Top CyberKing Header with RGB ambient accents (56px mobile, 64px desktop) */}
+        <div className="neon-header-bar rgb-hairline-bottom h-14 md:h-16 px-3.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="/assets/aistudio/IMG_0239_83a4d31c.jpeg"
               alt="CyberKing"
-              className="w-8 h-8 rounded-lg object-cover ring-1 ring-hairline shrink-0"
+              referrerPolicy="no-referrer"
+              className="neon-brand-avatar w-8 h-8 rounded-xl object-cover ring-1 ring-hairline shrink-0"
             />
             <div className="flex items-baseline gap-1.5 min-w-0">
               <span
-                className={`font-display text-lg font-bold tracking-tight whitespace-nowrap ${
-                  theme === 'neon' ? 'neon-text-glow' : 'text-ink'
+                className={`font-display text-[18px] font-bold tracking-tight whitespace-nowrap ${
+                  theme === 'neon' ? 'rgb-text' : 'text-ink'
                 }`}
               >
                 CyberKing
               </span>
               {sidebarTab !== 'chats' && (
-                <span className="text-xs font-medium text-ink-muted truncate">
+                <span className="text-xs font-medium text-ink-muted truncate hidden sm:inline">
                   ·{' '}
-                  {sidebarTab === 'groups'
-                    ? 'Groups'
-                    : sidebarTab === 'profile'
-                      ? 'Profile'
-                      : 'Calls'}
+                  {sidebarTab === 'updates'
+                    ? 'Updates'
+                    : sidebarTab === 'groups'
+                      ? 'Groups'
+                      : sidebarTab === 'profile'
+                        ? 'Profile'
+                        : 'Calls'}
                 </span>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => openStatusComposer(null)}
               aria-label="Post a status update"
               title="New status update"
-              className="h-9 w-9 rounded-lg hover:bg-canvas text-ink-secondary hover:text-ink inline-flex items-center justify-center transition-colors shrink-0"
+              className={`h-8 w-8 rounded-xl inline-flex items-center justify-center transition-all shrink-0 ${
+                theme === 'neon'
+                  ? 'neu-tile text-ink-secondary hover:text-[#00ffcc]'
+                  : 'hover:bg-canvas text-ink-secondary hover:text-ink'
+              }`}
             >
-              <Camera className="w-[18px] h-[18px]" />
+              <Camera className="w-[16px] h-[16px]" />
             </button>
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={
                 theme === 'neon'
-                  ? 'Theme: Neon Matrix (click for Dark)'
+                  ? 'Theme: Cyber RGB Matrix (click for Dark)'
                   : theme === 'dark'
                     ? 'Theme: Dark (click for Light)'
-                    : 'Theme: Light (click for Neon Matrix)'
+                    : 'Theme: Light (click for Cyber RGB Matrix)'
               }
               title={
                 theme === 'neon'
-                  ? 'Theme: Neon Matrix · Switch to Dark'
+                  ? 'Cyber RGB · Switch to Dark'
                   : theme === 'dark'
-                    ? 'Theme: Dark · Switch to Light'
-                    : 'Theme: Light · Switch to Neon Matrix'
+                    ? 'Dark · Switch to Light'
+                    : 'Light · Switch to Cyber RGB'
               }
-              className={`h-9 w-9 rounded-lg hover:bg-canvas inline-flex items-center justify-center transition-colors shrink-0 ${
+              className={`h-8 w-8 rounded-xl inline-flex items-center justify-center transition-all shrink-0 ${
                 theme === 'neon'
-                  ? 'text-[#00ffcc] hover:bg-[#00ffcc]/10'
-                  : 'text-ink-secondary hover:text-ink'
+                  ? 'neu-tile text-[#00ffcc]'
+                  : 'hover:bg-canvas text-ink-secondary hover:text-ink'
               }`}
             >
               {theme === 'neon' ? (
-                <Terminal className="w-[18px] h-[18px]" />
+                <Terminal className="w-[16px] h-[16px]" />
               ) : theme === 'dark' ? (
-                <Sun className="w-[18px] h-[18px]" />
+                <Sun className="w-[16px] h-[16px]" />
               ) : (
-                <Moon className="w-[18px] h-[18px]" />
+                <Moon className="w-[16px] h-[16px]" />
               )}
             </button>
             {user.isAdmin && (
@@ -1562,15 +1585,19 @@ export function WorkspaceView({
                     ? `Admin console (${adminAlertCount} pending)`
                     : 'Admin console'
                 }
-                className={`relative h-9 w-9 rounded-lg inline-flex items-center justify-center transition-colors shrink-0 ${
+                className={`relative h-8 w-8 rounded-xl inline-flex items-center justify-center transition-all shrink-0 ${
                   mainMode === 'approvals'
-                    ? 'bg-brand-tint text-brand-deep'
-                    : 'hover:bg-canvas text-ink-secondary hover:text-ink'
+                    ? theme === 'neon'
+                      ? 'rgb-nav-pill-active'
+                      : 'bg-brand-tint text-brand-deep'
+                    : theme === 'neon'
+                      ? 'neu-tile text-ink-secondary hover:text-[#ff5ca3]'
+                      : 'hover:bg-canvas text-ink-secondary hover:text-ink'
                 }`}
               >
-                <ShieldCheck className="w-[18px] h-[18px]" />
+                <ShieldCheck className="w-[16px] h-[16px]" />
                 {adminAlertCount > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-brand text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-0.5 rounded-full bg-brand rgb-unread-badge text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center">
                     {adminAlertCount > 9 ? '9+' : adminAlertCount}
                   </span>
                 )}
@@ -1581,25 +1608,60 @@ export function WorkspaceView({
               onClick={() => setNewChatOpen(true)}
               aria-label="Start a new chat"
               title="New chat"
-              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-brand hover:bg-brand-strong text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0 ml-0.5"
+              className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+                theme === 'neon'
+                  ? 'neon-send-btn'
+                  : 'bg-brand hover:bg-brand-strong text-white'
+              }`}
             >
-              <Plus className="w-3.5 h-3.5" strokeWidth={2.4} />
+              <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
               <span>New</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setSidebarTab((prev) => (prev === 'profile' ? 'chats' : 'profile'))
+              }
+              aria-label="Open profile and settings"
+              aria-pressed={sidebarTab === 'profile'}
+              title={sidebarTab === 'profile' ? 'Back to chats' : 'Profile & Settings'}
+              className={`rounded-full shrink-0 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                sidebarTab === 'profile'
+                  ? 'ring-2 ring-[#ff2a85] ring-offset-2 ring-offset-surface scale-[1.03]'
+                  : 'hover:scale-[1.04]'
+              }`}
+            >
+              <Avatar
+                seed={user.uid}
+                label={user.displayName}
+                size="sm"
+                avatarFile={user.avatarFile}
+                token={token}
+                online={wsConnected}
+              />
             </button>
           </div>
         </div>
 
-        {/* Search bar (shown on Chats, Groups, Calls) */}
+        {/* Search bar (shown on Chats, Updates, Groups, Calls) */}
         {sidebarTab !== 'profile' && (
           <div className="px-3 py-2.5 border-b border-hairline-subtle shrink-0">
             <div className="relative">
-              <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search
+                className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
+                  theme === 'neon' ? 'text-[#00ffcc]/70' : 'text-ink-muted'
+                }`}
+              />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="w-full h-9 pl-9 pr-3 rounded-lg bg-canvas border border-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand transition-colors"
+                className={
+                  theme === 'neon'
+                    ? 'neu-inset w-full h-10 pl-10 pr-3.5 rounded-full text-sm text-ink placeholder:text-ink-muted focus:outline-none'
+                    : 'w-full h-9 pl-9 pr-3 rounded-full bg-canvas border border-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-brand transition-colors'
+                }
               />
             </div>
           </div>
@@ -1608,66 +1670,314 @@ export function WorkspaceView({
         {/* Scrollable body per active bottom tab */}
         <div className="flex-1 overflow-y-auto scroll-quiet">
           {sidebarTab === 'profile' ? (
-            <ProfileTabView
-              token={token}
-              user={user}
-              wsConnected={wsConnected}
-              theme={theme}
-              myStatusGroup={myStatusGroup}
-              hasGroups={groupConversations.length > 0}
-              adminAlertCount={adminAlertCount}
-              onSetTheme={onSetTheme}
-              onOpenAutoReply={() => setAutoReplyOpen(true)}
-              onOpenSecurity={() => setSecurityOpen(true)}
-              onOpenAdmin={() => {
-                setMainMode('approvals');
-                setMobileShowDetail(true);
-              }}
-              onLogout={onLogout}
-              onUpdateProfile={async (payload) => {
-                const res = await api.updateProfile(token, payload);
-                onUpdateUser(res.user);
-                await loadDirectory();
-              }}
-              onUploadProfileWallpaper={async (file) => {
-                const res = await api.uploadProfileWallpaper(token, file);
-                onUpdateUser(res.user);
-                await loadDirectory();
-              }}
-              onUploadProfileAvatar={async (file) => {
-                const res = await api.uploadProfileAvatar(token, file);
-                onUpdateUser(res.user);
-                await Promise.all([loadDirectory(), loadConversations(), loadStatuses()]);
-                setDrawerRefreshKey((k) => k + 1);
-              }}
-              onDeleteProfileAvatar={async () => {
-                const res = await api.deleteProfileAvatar(token);
-                onUpdateUser(res.user);
-                await Promise.all([loadDirectory(), loadConversations(), loadStatuses()]);
-                setDrawerRefreshKey((k) => k + 1);
-              }}
-              onUpdatePreferences={async (partial) => {
-                const res = await api.updatePreferences(token, partial);
-                onUpdateUser(res.user);
-              }}
-              onUnblockUser={async (uid) => {
-                await api.unblockUser(token, uid);
-                await loadDirectory();
-                await loadConversations();
-                await loadStatuses();
-                setDrawerRefreshKey((k) => k + 1);
-              }}
-              onOpenStatusComposer={openStatusComposer}
-              onOpenMyStatus={(itemId) => {
-                if (!myStatusGroup) return;
-                setStatusViewerState({
-                  pool: 'profile',
-                  initialKey: myStatusGroup.key,
-                  initialItemId: itemId ?? null,
-                });
-              }}
-              onDeleteStatus={handleDeleteStatus}
-            />
+            <>
+              <div className="px-3.5 py-2 border-b border-hairline-subtle flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setSidebarTab('chats')}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink transition-colors py-1"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to chats</span>
+                </button>
+                <span className="text-[11px] font-mono text-ink-muted">Settings</span>
+              </div>
+              <ProfileTabView
+                token={token}
+                user={user}
+                wsConnected={wsConnected}
+                theme={theme}
+                myStatusGroup={myStatusGroup}
+                hasGroups={groupConversations.length > 0}
+                adminAlertCount={adminAlertCount}
+                onSetTheme={onSetTheme}
+                onOpenAutoReply={() => setAutoReplyOpen(true)}
+                onOpenSecurity={() => setSecurityOpen(true)}
+                onOpenAdmin={() => {
+                  setMainMode('approvals');
+                  setMobileShowDetail(true);
+                }}
+                onLogout={onLogout}
+                onUpdateProfile={async (payload) => {
+                  const res = await api.updateProfile(token, payload);
+                  onUpdateUser(res.user);
+                  await loadDirectory();
+                }}
+                onUploadProfileWallpaper={async (file) => {
+                  const res = await api.uploadProfileWallpaper(token, file);
+                  onUpdateUser(res.user);
+                  await loadDirectory();
+                }}
+                onUploadProfileAvatar={async (file) => {
+                  const res = await api.uploadProfileAvatar(token, file);
+                  onUpdateUser(res.user);
+                  await Promise.all([loadDirectory(), loadConversations(), loadStatuses()]);
+                  setDrawerRefreshKey((k) => k + 1);
+                }}
+                onDeleteProfileAvatar={async () => {
+                  const res = await api.deleteProfileAvatar(token);
+                  onUpdateUser(res.user);
+                  await Promise.all([loadDirectory(), loadConversations(), loadStatuses()]);
+                  setDrawerRefreshKey((k) => k + 1);
+                }}
+                onUpdatePreferences={async (partial) => {
+                  const res = await api.updatePreferences(token, partial);
+                  onUpdateUser(res.user);
+                }}
+                onUnblockUser={async (uid) => {
+                  await api.unblockUser(token, uid);
+                  await loadDirectory();
+                  await loadConversations();
+                  await loadStatuses();
+                  setDrawerRefreshKey((k) => k + 1);
+                }}
+                onOpenStatusComposer={openStatusComposer}
+                onOpenMyStatus={(itemId) => {
+                  if (!myStatusGroup) return;
+                  setStatusViewerState({
+                    pool: 'profile',
+                    initialKey: myStatusGroup.key,
+                    initialItemId: itemId ?? null,
+                  });
+                }}
+                onDeleteStatus={handleDeleteStatus}
+              />
+            </>
+          ) : sidebarTab === 'updates' ? (
+            <div className="py-2 space-y-3">
+              {/* My Status card */}
+              <div>
+                <div className="px-4 pb-1 flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-ink-muted">
+                    Status
+                  </span>
+                  {groupConversations.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => openStatusComposer('__pick_group__')}
+                      className="text-[11px] font-medium text-brand-deep hover:underline whitespace-nowrap"
+                    >
+                      Post to group
+                    </button>
+                  )}
+                </div>
+                <div className="neon-msg-row px-4 py-3 flex items-center gap-3">
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (myStatusGroup) {
+                          setStatusViewerState({
+                            pool: 'all',
+                            initialKey: myStatusGroup.key,
+                          });
+                        } else {
+                          openStatusComposer(null);
+                        }
+                      }}
+                      aria-label={
+                        myStatusGroup ? 'View your status updates' : 'Add a status update'
+                      }
+                      className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    >
+                      <Avatar
+                        seed={user.uid}
+                        label={user.displayName}
+                        size="md"
+                        avatarFile={user.avatarFile}
+                        token={token}
+                        storyRing={myStatusGroup ? 'unseen' : 'none'}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openStatusComposer(null)}
+                      aria-label="Add status update"
+                      className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-brand rgb-unread-badge text-white ring-2 ring-surface flex items-center justify-center"
+                    >
+                      <Plus className="w-3 h-3" strokeWidth={2.8} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (myStatusGroup) {
+                        setStatusViewerState({
+                          pool: 'all',
+                          initialKey: myStatusGroup.key,
+                        });
+                      } else {
+                        openStatusComposer(null);
+                      }
+                    }}
+                    className="flex-1 min-w-0 text-left"
+                  >
+                    <div className="text-sm font-semibold text-ink">My status</div>
+                    <div className="text-xs text-ink-muted truncate mt-0.5">
+                      {myStatusGroup
+                        ? `${myStatusGroup.totalCount} active · ${formatConversationTime(myStatusGroup.latestAt)}`
+                        : 'Tap to add a 24h photo or video update'}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openStatusComposer(null)}
+                    className={`h-8 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 ${
+                      theme === 'neon'
+                        ? 'neon-send-btn'
+                        : 'bg-brand hover:bg-brand-strong text-white'
+                    }`}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Recent contact status updates */}
+              {(() => {
+                const q = search.trim().toLowerCase();
+                const contactUpdates = profileStories
+                  .filter((g) => !g.isSelf)
+                  .filter((g) => !q || g.label.toLowerCase().includes(q));
+                const filteredGroupUpdates = groupStories.filter(
+                  (g) => !q || g.label.toLowerCase().includes(q),
+                );
+                if (contactUpdates.length === 0 && filteredGroupUpdates.length === 0) {
+                  return (
+                    <div className="px-6 py-10 text-center">
+                      <CircleDashed
+                        className={`w-8 h-8 mx-auto mb-2.5 ${
+                          theme === 'neon' ? 'text-[#00ffcc]/55' : 'text-ink-muted'
+                        }`}
+                      />
+                      <p className="text-sm font-medium text-ink">
+                        {q ? 'No status updates match your search.' : 'No recent updates yet'}
+                      </p>
+                      <p className="mt-1 text-xs text-ink-muted leading-relaxed">
+                        {q
+                          ? 'Try a different contact or group name.'
+                          : 'Share a photo or video status that disappears after 24 hours.'}
+                      </p>
+                      {!q && (
+                        <button
+                          type="button"
+                          onClick={() => openStatusComposer(null)}
+                          className={`mt-4 h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 ${
+                            theme === 'neon'
+                              ? 'neu-tile text-[#00ffcc]'
+                              : 'bg-brand-tint text-brand-deep hover:bg-brand-tint-hover'
+                          }`}
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Post status</span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+                return (
+                  <>
+                    {contactUpdates.length > 0 && (
+                      <div>
+                        <div className="px-4 pb-1 text-[11px] font-mono uppercase tracking-[0.14em] text-ink-muted">
+                          Recent updates
+                        </div>
+                        <ul>
+                          {contactUpdates.map((grp) => (
+                            <li key={grp.key}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setStatusViewerState({
+                                    pool: 'profile',
+                                    initialKey: grp.key,
+                                  })
+                                }
+                                className="neon-msg-row w-full px-4 py-2.5 flex items-center gap-3 text-left hover:bg-surface-muted transition-colors"
+                              >
+                                <Avatar
+                                  seed={grp.ownerUid ?? grp.key}
+                                  label={grp.label}
+                                  size="md"
+                                  avatarFile={grp.avatarFile ?? null}
+                                  token={token}
+                                  storyRing={grp.hasUnseen ? 'unseen' : 'seen'}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <span className="text-sm font-semibold text-ink truncate">
+                                      {grp.label}
+                                    </span>
+                                    <span className="text-[11px] font-mono tabular-nums text-ink-muted shrink-0">
+                                      {formatConversationTime(grp.latestAt)}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-ink-muted truncate mt-0.5">
+                                    {grp.totalCount}{' '}
+                                    {grp.totalCount === 1 ? 'update' : 'updates'}
+                                    {grp.hasUnseen ? ' · Unseen' : ' · Viewed'}
+                                  </p>
+                                </div>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {filteredGroupUpdates.length > 0 && (
+                      <div>
+                        <div className="px-4 pb-1 text-[11px] font-mono uppercase tracking-[0.14em] text-ink-muted">
+                          Group updates
+                        </div>
+                        <ul>
+                          {filteredGroupUpdates.map((grp) => (
+                            <li key={grp.key}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setStatusViewerState({
+                                    pool: 'group',
+                                    initialKey: grp.key,
+                                  })
+                                }
+                                className="neon-msg-row w-full px-4 py-2.5 flex items-center gap-3 text-left hover:bg-surface-muted transition-colors"
+                              >
+                                <Avatar
+                                  seed={grp.conversationId ?? grp.key}
+                                  label={grp.label}
+                                  size="md"
+                                  kind={grp.conversationType ?? 'group'}
+                                  avatarFile={grp.avatarFile ?? null}
+                                  token={token}
+                                  storyRing={grp.hasUnseen ? 'unseen' : 'seen'}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <span className="text-sm font-semibold text-ink truncate">
+                                      {grp.label}
+                                    </span>
+                                    <span className="text-[11px] font-mono tabular-nums text-ink-muted shrink-0">
+                                      {formatConversationTime(grp.latestAt)}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-ink-muted truncate mt-0.5">
+                                    {grp.totalCount}{' '}
+                                    {grp.totalCount === 1 ? 'update' : 'updates'}
+                                    {grp.hasUnseen ? ' · Unseen' : ' · Viewed'}
+                                  </p>
+                                </div>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
           ) : sidebarTab === 'groups' ? (
             <div className="py-1.5">
               {/* Groups action bar */}
@@ -2143,11 +2453,11 @@ export function WorkspaceView({
           )}
         </div>
 
-        {/* WhatsApp-style Bottom Navigation Bar: Chats · Groups · Profile · Calls */}
+        {/* WhatsApp-style Bottom Navigation Bar: Chats · Updates · Groups · Calls */}
         <nav
           role="tablist"
           aria-label="Primary navigation"
-          className="h-[60px] px-1 border-t border-hairline bg-surface/95 backdrop-blur-md grid grid-cols-4 items-center shrink-0"
+          className="neon-bottom-bar rgb-hairline-top h-[62px] px-1.5 border-t border-hairline bg-surface/95 backdrop-blur-md grid grid-cols-4 items-center shrink-0"
         >
           <button
             type="button"
@@ -2160,9 +2470,11 @@ export function WorkspaceView({
             className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] leading-tight transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand rounded-lg"
           >
             <span
-              className={`relative px-3.5 py-1 rounded-full flex items-center justify-center transition-colors ${
+              className={`relative px-3.5 py-1 rounded-full flex items-center justify-center transition-all ${
                 sidebarTab === 'chats'
-                  ? 'bg-brand-tint text-brand-deep'
+                  ? theme === 'neon'
+                    ? 'rgb-nav-pill-active'
+                    : 'bg-brand-tint text-brand-deep'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
@@ -2171,7 +2483,11 @@ export function WorkspaceView({
                 strokeWidth={sidebarTab === 'chats' ? 2.3 : 1.9}
               />
               {totalChatsUnread > 0 && (
-                <span className="absolute -top-0.5 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-brand text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center">
+                <span
+                  className={`absolute -top-0.5 right-1 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center ${
+                    theme === 'neon' ? 'rgb-unread-badge' : 'bg-brand'
+                  }`}
+                >
                   {totalChatsUnread > 99 ? '99+' : totalChatsUnread}
                 </span>
               )}
@@ -2188,6 +2504,50 @@ export function WorkspaceView({
           <button
             type="button"
             role="tab"
+            aria-selected={sidebarTab === 'updates'}
+            onClick={() => {
+              setSidebarTab('updates');
+              if (mainMode === 'approvals') setMainMode('chat');
+            }}
+            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] leading-tight transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand rounded-lg"
+          >
+            <span
+              className={`relative px-3.5 py-1 rounded-full flex items-center justify-center transition-all ${
+                sidebarTab === 'updates'
+                  ? theme === 'neon'
+                    ? 'rgb-nav-pill-active'
+                    : 'bg-brand-tint text-brand-deep'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <CircleDashed
+                className="w-[18px] h-[18px] shrink-0"
+                strokeWidth={sidebarTab === 'updates' ? 2.3 : 1.9}
+              />
+              {unseenUpdatesCount > 0 && (
+                <span
+                  className={`absolute -top-0.5 right-1 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center ${
+                    theme === 'neon' ? 'rgb-unread-badge' : 'bg-brand'
+                  }`}
+                >
+                  {unseenUpdatesCount > 9 ? '9+' : unseenUpdatesCount}
+                </span>
+              )}
+            </span>
+            <span
+              className={
+                sidebarTab === 'updates'
+                  ? 'font-semibold text-ink'
+                  : 'font-medium text-ink-secondary'
+              }
+            >
+              Updates
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={sidebarTab === 'groups'}
             onClick={() => {
               setSidebarTab('groups');
@@ -2196,9 +2556,11 @@ export function WorkspaceView({
             className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] leading-tight transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand rounded-lg"
           >
             <span
-              className={`relative px-3.5 py-1 rounded-full flex items-center justify-center transition-colors ${
+              className={`relative px-3.5 py-1 rounded-full flex items-center justify-center transition-all ${
                 sidebarTab === 'groups'
-                  ? 'bg-brand-tint text-brand-deep'
+                  ? theme === 'neon'
+                    ? 'rgb-nav-pill-active'
+                    : 'bg-brand-tint text-brand-deep'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
@@ -2207,7 +2569,11 @@ export function WorkspaceView({
                 strokeWidth={sidebarTab === 'groups' ? 2.3 : 1.9}
               />
               {totalGroupsUnread > 0 && (
-                <span className="absolute -top-0.5 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-brand text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center">
+                <span
+                  className={`absolute -top-0.5 right-1 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center ${
+                    theme === 'neon' ? 'rgb-unread-badge' : 'bg-brand'
+                  }`}
+                >
                   {totalGroupsUnread > 99 ? '99+' : totalGroupsUnread}
                 </span>
               )}
@@ -2226,36 +2592,6 @@ export function WorkspaceView({
           <button
             type="button"
             role="tab"
-            aria-selected={sidebarTab === 'profile'}
-            onClick={() => setSidebarTab('profile')}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] leading-tight transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand rounded-lg"
-          >
-            <span
-              className={`px-3.5 py-1 rounded-full flex items-center justify-center transition-colors ${
-                sidebarTab === 'profile'
-                  ? 'bg-brand-tint text-brand-deep'
-                  : 'text-ink-secondary hover:text-ink'
-              }`}
-            >
-              <CircleUserRound
-                className="w-[18px] h-[18px] shrink-0"
-                strokeWidth={sidebarTab === 'profile' ? 2.3 : 1.9}
-              />
-            </span>
-            <span
-              className={
-                sidebarTab === 'profile'
-                  ? 'font-semibold text-ink'
-                  : 'font-medium text-ink-secondary'
-              }
-            >
-              Profile
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
             aria-selected={sidebarTab === 'calls'}
             onClick={() => {
               setSidebarTab('calls');
@@ -2264,9 +2600,11 @@ export function WorkspaceView({
             className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] leading-tight transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand rounded-lg"
           >
             <span
-              className={`px-3.5 py-1 rounded-full flex items-center justify-center transition-colors ${
+              className={`px-3.5 py-1 rounded-full flex items-center justify-center transition-all ${
                 sidebarTab === 'calls'
-                  ? 'bg-brand-tint text-brand-deep'
+                  ? theme === 'neon'
+                    ? 'rgb-nav-pill-active'
+                    : 'bg-brand-tint text-brand-deep'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
@@ -2452,20 +2790,41 @@ export function WorkspaceView({
             neonTheme={theme === 'neon'}
           />
         ) : theme === 'neon' ? (
-          <div className="relative flex-1 flex flex-col items-center justify-between overflow-hidden bg-[#040908] p-8">
+          <div className="relative flex-1 flex flex-col items-center justify-between overflow-hidden bg-[#080a0f] p-8">
             <img
               src="/assets/aistudio/IMG_0418_f02db0f6.jpeg"
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover object-center"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
             />
-            <div aria-hidden="true" className="absolute inset-0 bg-black/60" />
-            <MatrixRainCanvas opacityClass="opacity-55" />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-br from-[#07090f]/86 via-[#0a0d14]/76 to-[#0b0711]/88"
+            />
+            <MatrixRainCanvas opacityClass="opacity-50" rgbMode />
+
+            {/* Subtle RGB ambient blooms */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#00ffcc]/12 blur-[96px]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[#ff2a85]/14 blur-[96px]"
+            />
 
             <div />
-            <div className="relative z-10 max-w-md w-full text-center bg-[#0b1012]/88 backdrop-blur-md border border-[#00ffcc]/30 neon-panel-glow rounded-2xl p-8">
-              <h2 className="font-display text-xl font-bold neon-text-glow">
+            <div className="relative z-10 max-w-md w-full text-center neu-card rounded-[28px] p-8">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] p-1.5 neu-logo-squircle flex items-center justify-center">
+                <img
+                  src="/assets/aistudio/IMG_0239_83a4d31c.jpeg"
+                  alt="CyberKing"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full rounded-[14px] object-cover"
+                />
+              </div>
+              <h2 className="font-display text-2xl font-bold rgb-text">
                 Select a conversation
               </h2>
               <p className="mt-2 text-sm text-ink-secondary leading-relaxed">
@@ -2475,21 +2834,21 @@ export function WorkspaceView({
                 <button
                   type="button"
                   onClick={() => setNewChatOpen(true)}
-                  className="neon-send-btn h-10 px-4 rounded-lg text-sm font-semibold transition-all whitespace-nowrap"
+                  className="rgb-cta-btn h-10 px-5 rounded-full text-sm font-semibold whitespace-nowrap"
                 >
                   New chat
                 </button>
                 <button
                   type="button"
                   onClick={() => setMainMode('create-group')}
-                  className="h-10 px-4 rounded-lg border border-[#00ffcc]/35 bg-[#121212]/90 hover:bg-[#00ffcc]/10 text-[#e8fff9] text-sm font-medium transition-colors whitespace-nowrap"
+                  className="neu-tile h-10 px-4 rounded-full text-ink text-sm font-medium whitespace-nowrap"
                 >
                   New group
                 </button>
                 <button
                   type="button"
                   onClick={() => setJoinGroupOpen(true)}
-                  className="h-10 px-4 rounded-lg border border-[#00ffcc]/35 bg-[#121212]/90 hover:bg-[#00ffcc]/10 text-[#e8fff9] text-sm font-medium transition-colors whitespace-nowrap"
+                  className="neu-tile h-10 px-4 rounded-full text-ink text-sm font-medium whitespace-nowrap"
                 >
                   Join via link
                 </button>
@@ -2499,9 +2858,9 @@ export function WorkspaceView({
             <button
               type="button"
               onClick={() => setNewChatOpen(true)}
-              className="relative z-10 neon-chat-bar w-full max-w-xl px-6 py-3.5 text-center font-mono text-[15px] neon-text-glow hover:scale-[1.01] transition-transform"
+              className="relative z-10 neon-chat-bar w-full max-w-xl px-6 py-3.5 text-center font-mono text-[14.5px] text-ink-secondary hover:text-ink hover:scale-[1.01] transition-all"
             >
-              Start a new encrypted chat...
+              Start a new chat on <span className="rgb-text font-semibold">CyberKing</span>...
             </button>
           </div>
         ) : (

@@ -1,4 +1,18 @@
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Moon, Sun, Terminal } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  AtSign,
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  Moon,
+  Sun,
+  Terminal,
+  User,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiError } from '../lib/api';
@@ -9,10 +23,24 @@ import {
   type GoogleAuthTokens,
 } from '../lib/googleAuth';
 import type { UserSelf } from '../types';
+import { CreatorCreditsCard } from './CreatorCreditsCard';
 import { MatrixRainCanvas } from './MatrixRainCanvas';
 
-const BACKDROP_URL = '/src/assets/images/auth_studio_backdrop_1796538949706.jpg';
 const HACK_BACKDROP_URL = '/assets/aistudio/IMG_0418_f02db0f6.jpeg';
+const CYBERKING_LOGO_URL = '/assets/aistudio/IMG_0239_83a4d31c.jpeg';
+const REMEMBER_EMAIL_KEY = 'cyberking_remembered_email_v1';
+
+function loadRememberedEmail(): { email: string; remembered: boolean } {
+  try {
+    const saved = window.localStorage.getItem(REMEMBER_EMAIL_KEY);
+    if (saved && saved.trim()) {
+      return { email: saved.trim(), remembered: true };
+    }
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
+  return { email: '', remembered: false };
+}
 
 interface AuthViewProps {
   hasUsers: boolean | null;
@@ -77,9 +105,11 @@ export function AuthView({
   onToggleTheme,
   onAuthenticated,
 }: AuthViewProps) {
+  const initialRemember = loadRememberedEmail();
   const [signupMode, setSignupMode] = useState(hasUsers === false);
   const [userToggledMode, setUserToggledMode] = useState(false);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialRemember.email);
+  const [rememberEmail, setRememberEmail] = useState(initialRemember.remembered);
   const [password, setPassword] = useState('');
   const [userId, setUserId] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -107,6 +137,7 @@ export function AuthView({
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [resetInfo, setResetInfo] = useState<string | null>(null);
 
+  const isNeon = theme === 'neon';
   const isSignup = userToggledMode ? signupMode : hasUsers === false ? true : signupMode;
   const cleanedUserId = userId.trim().toLowerCase();
   const userIdValid = cleanedUserId.length === 0 || USER_ID_PATTERN.test(cleanedUserId);
@@ -114,6 +145,18 @@ export function AuthView({
   const pendingUserIdValid =
     pendingCleanedUserId.length === 0 || USER_ID_PATTERN.test(pendingCleanedUserId);
   const activeNotice = localNotice ?? notice;
+
+  function persistRememberChoice(nextRemember: boolean, nextEmail: string) {
+    try {
+      if (nextRemember && nextEmail.trim()) {
+        window.localStorage.setItem(REMEMBER_EMAIL_KEY, nextEmail.trim());
+      } else {
+        window.localStorage.removeItem(REMEMBER_EMAIL_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   function switchMode(nextSignup: boolean) {
     if (googlePending) {
@@ -258,6 +301,7 @@ export function AuthView({
     try {
       if (!isSignup) {
         const res = await api.login({ email: trimmedEmail, password });
+        persistRememberChoice(rememberEmail, trimmedEmail);
         onAuthenticated(res.token, res.user);
       } else {
         const res = await api.signup({
@@ -266,6 +310,7 @@ export function AuthView({
           userId: cleanedUserId,
           displayName: displayName.trim() || undefined,
         });
+        persistRememberChoice(rememberEmail, trimmedEmail);
         onAuthenticated(res.token, res.user);
       }
     } catch (err) {
@@ -392,898 +437,1048 @@ export function AuthView({
     }
   }
 
+  const pillInputClass = isNeon
+    ? 'neu-inset w-full h-12 rounded-full pl-11 pr-4 text-[14.5px] text-ink placeholder:text-ink-muted focus:outline-none'
+    : 'neu-inset-soft w-full h-12 rounded-full pl-11 pr-4 text-[14.5px] text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/35 transition-shadow';
+
+  const pillInputPlainClass = isNeon
+    ? 'neu-inset w-full h-12 rounded-full px-4 text-[14.5px] text-ink placeholder:text-ink-muted focus:outline-none'
+    : 'neu-inset-soft w-full h-12 rounded-full px-4 text-[14.5px] text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/35 transition-shadow';
+
+  const primaryBtnClass = isNeon
+    ? 'rgb-cta-btn relative w-full h-[52px] px-5 rounded-full text-[15px] font-semibold inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00ffcc]'
+    : 'relative w-full h-[52px] px-5 rounded-full bg-brand hover:bg-brand-strong active:scale-[0.99] text-white text-[15px] font-semibold shadow-md inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand';
+
   return (
-    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-surface-muted">
-      {/* Left architectural editorial / hacking theme panel */}
-      <aside
-        className={`relative lg:w-[46%] xl:w-[48%] min-h-[280px] lg:min-h-dvh overflow-hidden flex flex-col justify-between p-8 sm:p-12 lg:p-14 shrink-0 ${
-          theme === 'neon' ? 'bg-[#040908] border-b lg:border-b-0 lg:border-r border-[#00ffcc]/25' : 'bg-[#0f4c45]'
-        }`}
-      >
-        {!imageFailed ? (
-          <img
-            src={theme === 'neon' ? HACK_BACKDROP_URL : BACKDROP_URL}
-            alt={
-              theme === 'neon'
-                ? 'CyberKing dark digital neon backdrop'
-                : 'Sunlit travertine wall beside deep teal ceramic courtyard tiles'
-            }
-            referrerPolicy="no-referrer"
-            onError={() => setImageFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover object-center"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className={`absolute inset-0 ${
-              theme === 'neon'
-                ? 'bg-gradient-to-br from-[#020706] via-[#061815] to-[#020506]'
-                : 'bg-gradient-to-br from-[#0f5c53] via-[#128c7e] to-[#0b3934]'
-            }`}
-          />
-        )}
-
-        {/* Measured scrim for crisp WCAG AA legibility */}
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 ${
-            theme === 'neon'
-              ? 'bg-gradient-to-t from-black/88 via-black/62 to-black/52'
-              : 'bg-gradient-to-t from-[#092824]/92 via-[#092824]/48 to-[#092824]/38'
-          }`}
-        />
-
-        {theme === 'neon' && <MatrixRainCanvas opacityClass="opacity-55" />}
-
-        <div className="relative z-10 flex items-center gap-2.5 text-white">
-          <img
-            src="/assets/aistudio/IMG_0239_83a4d31c.jpeg"
-            alt="CyberKing"
-            className={`w-9 h-9 rounded-lg object-cover shrink-0 ${
-              theme === 'neon' ? 'border border-[#00ffcc]/60' : 'border border-white/25'
-            }`}
-          />
-          <span
-            className={`font-display text-xl font-bold tracking-tight whitespace-nowrap ${
-              theme === 'neon' ? 'neon-text-glow' : ''
-            }`}
-          >
-            CyberKing
-          </span>
-        </div>
-
-        <div className="relative z-10 max-w-md mt-10 lg:mt-0">
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] leading-[1.08] font-bold text-white tracking-tight text-balance">
-            Private messaging, ready when you sign up.
-          </h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-white/85">
-            Every account claims a unique{' '}
-            <span className={`font-mono ${theme === 'neon' ? 'text-[#00ffcc]' : 'text-white'}`}>
-              @user_id
-            </span>{' '}
-            with instant access to private chats, voice replies, and groups.
-          </p>
-
-          {theme === 'neon' && (
-            <div
-              aria-hidden="true"
-              className="mt-7 neon-chat-bar px-5 py-3 text-center font-mono text-sm neon-text-glow"
-            >
-              Neon Chat
-            </div>
+    <div
+      className={`relative min-h-dvh w-full overflow-x-hidden overflow-y-auto flex flex-col justify-center ${
+        isNeon
+          ? 'bg-[#080a0f]'
+          : theme === 'dark'
+            ? 'bg-[#0a1110]'
+            : 'bg-gradient-to-br from-[#eef4fc] via-[#e4ecf8] to-[#dbe5f5]'
+      }`}
+    >
+      {/* Atmospheric Cyberpunk Matrix background + multi-color RGB ambient lighting */}
+      {isNeon && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+          {!imageFailed && (
+            <img
+              src={HACK_BACKDROP_URL}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setImageFailed(true)}
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-28"
+            />
           )}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#07090f]/92 via-[#0a0c13]/82 to-[#09070f]/92" />
+          <MatrixRainCanvas opacityClass="opacity-45" rgbMode />
 
-          <dl
-            className={`mt-8 pt-6 border-t grid grid-cols-3 gap-4 text-white/90 ${
-              theme === 'neon' ? 'border-[#00ffcc]/25' : 'border-white/20'
-            }`}
-          >
-            <div>
-              <dt className="text-xs text-white/65">Identity</dt>
-              <dd className="mt-1 text-sm font-medium font-mono">@handle</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-white/65">Access</dt>
-              <dd className="mt-1 text-sm font-medium">Instant sign-up</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-white/65">Delivery</dt>
-              <dd className="mt-1 text-sm font-medium">Live sync</dd>
-            </div>
-          </dl>
+          {/* Ambient multi-color RGB volumetric blooms */}
+          <div className="absolute -top-32 -left-24 w-[420px] h-[420px] rounded-full bg-[#00ffcc]/12 blur-[110px]" />
+          <div className="absolute top-1/3 right-[-120px] w-[440px] h-[440px] rounded-full bg-[#ff2a85]/14 blur-[120px]" />
+          <div className="absolute -bottom-32 left-1/3 w-[380px] h-[380px] rounded-full bg-[#8b5cf6]/14 blur-[110px]" />
+
+          {/* Sculpted dark neumorphic decorative rings echoing the soft neumorphic reference */}
+          <div className="neu-orb-cyan hidden sm:block absolute -top-28 -left-28 w-72 h-72 rounded-full opacity-70" />
+          <div className="neu-orb-pink hidden md:block absolute top-1/4 -right-16 w-40 h-40 rounded-full opacity-75" />
+          <div className="neu-orb-cyan hidden md:block absolute -bottom-24 -left-16 w-56 h-56 rounded-full opacity-60" />
+          <div className="neu-orb-pink hidden sm:block absolute -bottom-32 -right-24 w-72 h-72 rounded-full opacity-65" />
         </div>
-      </aside>
+      )}
 
-      {/* Right form panel */}
-      <main className="relative flex-1 flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16 xl:px-24 bg-surface-muted">
-        <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={
-              theme === 'neon'
-                ? 'Switch to dark mode'
-                : theme === 'dark'
-                  ? 'Switch to light mode'
-                  : 'Switch to Neon Matrix mode'
-            }
-            title={
-              theme === 'neon'
-                ? 'Neon Matrix · Click for Dark'
-                : theme === 'dark'
-                  ? 'Dark · Click for Light'
-                  : 'Light · Click for Neon Matrix'
-            }
-            className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-              theme === 'neon'
-                ? 'border-[#00ffcc]/45 bg-[#121212] text-[#00ffcc] hover:bg-[#00ffcc]/10'
-                : 'border-hairline-strong bg-surface hover:bg-canvas text-ink-secondary hover:text-ink'
-            }`}
-          >
-            {theme === 'neon' ? (
-              <Terminal className="w-3.5 h-3.5" />
-            ) : theme === 'dark' ? (
-              <Sun className="w-3.5 h-3.5" />
-            ) : (
-              <Moon className="w-3.5 h-3.5" />
-            )}
-            <span>{theme === 'neon' ? 'Neon' : theme === 'dark' ? 'Dark' : 'Light'}</span>
-          </button>
+      {/* Soft light-mode floating neumorphic corner shapes */}
+      {theme === 'light' && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="neu-card-soft hidden sm:block absolute -top-28 -left-28 w-72 h-72 rounded-full opacity-75" />
+          <div className="neu-card-soft hidden md:block absolute top-1/4 -right-14 w-36 h-36 rounded-full opacity-80" />
+          <div className="neu-card-soft hidden sm:block absolute -bottom-28 -right-24 w-72 h-72 rounded-full opacity-75" />
         </div>
-        <div className="w-full max-w-[420px] mx-auto">
-          {googlePending ? (
-            <>
-              <button
-                type="button"
-                onClick={() => backToLogin()}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to log in
-              </button>
+      )}
 
-              <div className="mt-6">
-                <h2 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-ink">
-                  {hasUsers === false ? 'Claim admin handle' : 'Choose your user ID'}
-                </h2>
-                <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">
-                  Signed in as{' '}
-                  <span className="font-medium text-ink">{googlePending.email}</span>.{' '}
-                  {hasUsers === false
-                    ? 'Pick a handle to finish setting up the administrator account.'
-                    : 'Pick a unique handle below to start messaging right away.'}
-                </p>
-              </div>
+      {/* Floating top-right theme switcher tile */}
+      <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-30">
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={
+            theme === 'neon'
+              ? 'Theme: Cyber RGB Matrix (switch to Dark)'
+              : theme === 'dark'
+                ? 'Theme: Dark (switch to Light)'
+                : 'Theme: Light (switch to Cyber RGB Matrix)'
+          }
+          title={
+            theme === 'neon'
+              ? 'Cyber RGB · Click for Dark'
+              : theme === 'dark'
+                ? 'Dark · Click for Light'
+                : 'Light · Click for Cyber RGB'
+          }
+          className={`h-11 px-3.5 rounded-2xl inline-flex items-center gap-2 text-xs font-semibold transition-all whitespace-nowrap ${
+            isNeon
+              ? 'neu-tile text-[#00ffcc]'
+              : 'neu-card-soft text-ink-secondary hover:text-ink'
+          }`}
+        >
+          {theme === 'neon' ? (
+            <Terminal className="w-4 h-4 text-[#00ffcc]" />
+          ) : theme === 'dark' ? (
+            <Sun className="w-4 h-4 text-brand-deep" />
+          ) : (
+            <Moon className="w-4 h-4 text-ink" />
+          )}
+          <span className="hidden sm:inline">
+            {theme === 'neon' ? 'Cyber RGB' : theme === 'dark' ? 'Dark' : 'Light'}
+          </span>
+        </button>
+      </div>
 
-              <form onSubmit={handleCompleteGoogleSignup} noValidate className="mt-6 space-y-4">
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label
-                      htmlFor="google-userid"
-                      className="block text-sm font-medium text-ink"
-                    >
-                      User ID
-                    </label>
-                    <span className="text-xs text-ink-muted">3–20 chars · a-z, 0-9, _</span>
-                  </div>
-                  <div className="relative mt-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 font-mono text-[15px] text-ink-muted"
-                    >
-                      @
-                    </span>
-                    <input
-                      id="google-userid"
-                      type="text"
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      autoFocus
-                      required
-                      maxLength={20}
-                      value={googlePending.userId}
-                      onChange={(e) =>
-                        setGooglePending((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                userId: e.target.value.toLowerCase().replace(/\s+/g, ''),
-                              }
-                            : prev,
-                        )
-                      }
-                      placeholder="choose_a_user_id"
-                      aria-invalid={!pendingUserIdValid}
-                      className={`w-full h-11 pl-8 pr-3.5 rounded-lg bg-surface border font-mono text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 transition-colors ${
-                        pendingUserIdValid
-                          ? 'border-hairline-strong focus:border-brand focus:ring-brand/20'
-                          : 'border-[#b91c1c] focus:border-[#b91c1c] focus:ring-[#b91c1c]/20'
-                      }`}
-                    />
-                  </div>
-                  {!pendingUserIdValid && (
-                    <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
-                      Use 3–20 lowercase letters, numbers, or underscores.
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label
-                      htmlFor="google-displayname"
-                      className="block text-sm font-medium text-ink"
-                    >
-                      Display name
-                    </label>
-                    <span className="text-xs text-ink-muted">Optional</span>
-                  </div>
-                  <input
-                    id="google-displayname"
-                    type="text"
-                    autoComplete="name"
-                    maxLength={40}
-                    value={googlePending.displayName}
-                    onChange={(e) =>
-                      setGooglePending((prev) =>
-                        prev ? { ...prev, displayName: e.target.value } : prev,
-                      )
-                    }
-                    placeholder="How others see you in threads"
-                    className="mt-1.5 w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline-strong text-[15px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors"
-                  />
-                </div>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="px-3.5 py-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-sm text-rose-700 dark:text-rose-300"
-                  >
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full h-11 px-4 rounded-lg bg-brand hover:bg-brand-strong active:bg-brand-strong disabled:opacity-60 disabled:cursor-not-allowed text-white text-[15px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-brand"
-                >
-                  {submitting ? 'Creating account...' : 'Continue to CyberKing'}
-                </button>
-              </form>
-            </>
-          ) : resetStep === 'request' ? (
-            <>
-              <button
-                type="button"
-                onClick={() => backToLogin()}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to log in
-              </button>
-
-              <div className="mt-6">
-                <h2 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-ink">
-                  Reset your password
-                </h2>
-                <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">
-                  {emailDeliveryConfigured
-                    ? 'Enter your account email and we will send a one-time verification code valid for 15 minutes.'
-                    : 'Enter your account email to request a one-time verification code from an administrator, or use your saved personal recovery key.'}
-                </p>
-              </div>
-
-              <form onSubmit={handleRequestReset} noValidate className="mt-6 space-y-4">
-                <div>
-                  <label
-                    htmlFor="reset-request-email"
-                    className="block text-sm font-medium text-ink"
-                  >
-                    Email
-                  </label>
-                  <input
-                    id="reset-request-email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    maxLength={254}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="mt-1.5 w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline-strong text-[15px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors"
-                  />
-                </div>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="px-3.5 py-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-sm text-rose-700 dark:text-rose-300"
-                  >
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full h-11 px-4 rounded-lg bg-brand hover:bg-brand-strong active:bg-brand-strong disabled:opacity-60 disabled:cursor-not-allowed text-white text-[15px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-brand"
-                >
-                  {submitting
-                    ? 'Submitting request...'
-                    : emailDeliveryConfigured
-                      ? 'Send verification code'
-                      : 'Request verification code'}
-                </button>
-              </form>
-
-              <p className="mt-6 text-center text-sm text-ink-secondary">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError('');
-                    setResetInfo(null);
-                    setResetStep('confirm');
-                  }}
-                  className="font-medium text-brand-deep hover:text-brand-deep hover:underline underline-offset-4 focus-visible:outline-none focus-visible:underline"
-                >
-                  Already have a code or recovery key?
-                </button>
-              </p>
-            </>
-          ) : resetStep === 'confirm' ? (
-            <>
-              <div className="flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => backToLogin()}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Back to log in
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError('');
-                    setResetStep('request');
-                  }}
-                  className="text-xs font-medium text-brand-deep hover:underline underline-offset-4"
-                >
-                  Request new code
-                </button>
-              </div>
-
-              <div className="mt-6">
-                <h2 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-ink">
-                  Verify & set password
-                </h2>
-                <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">
-                  Enter your one-time code or single-use recovery key to choose a new password. All
-                  existing sessions will be signed out.
-                </p>
-              </div>
-
-              {resetInfo && (
-                <div
-                  role="status"
-                  className="mt-4 px-4 py-3 rounded-lg bg-brand-tint border border-brand-border text-sm text-brand-deep leading-relaxed"
-                >
-                  {resetInfo}
-                </div>
-              )}
-
+      {/* Main Responsive Split Container */}
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 py-14 sm:py-16 lg:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Column: CyberKing Brand Showcase + Exact Description + Creator Credits QR */}
+          <aside className="lg:col-span-6 order-2 lg:order-1 flex flex-col gap-6">
+            <div className="flex items-center gap-4">
               <div
-                role="tablist"
-                aria-label="Verification method"
-                className={`mt-5 grid ${ownerRecoveryConfigured ? 'grid-cols-3' : 'grid-cols-2'} p-1 rounded-lg bg-linen border border-hairline`}
+                className={`w-16 h-16 rounded-[20px] p-1.5 shrink-0 flex items-center justify-center ${
+                  isNeon ? 'neu-logo-squircle' : 'neu-card-soft'
+                }`}
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={resetMode === 'code'}
-                  onClick={() => {
-                    setResetMode('code');
-                    setResetCode('');
-                    setResetCodeVerified(false);
-                    setError('');
-                  }}
-                  className={`py-2 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                    resetMode === 'code'
-                      ? 'bg-surface text-ink shadow-xs'
-                      : 'text-ink-secondary hover:text-ink'
+                <img
+                  src={CYBERKING_LOGO_URL}
+                  alt="CyberKing logo"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full rounded-[14px] object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-ink-muted block">
+                  Real-Time Messaging
+                </span>
+                <h1
+                  className={`font-display text-4xl sm:text-5xl font-bold tracking-tight leading-none mt-1 ${
+                    isNeon ? 'rgb-text' : 'text-ink'
                   }`}
                 >
-                  Reset code
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={resetMode === 'recovery_key'}
-                  onClick={() => {
-                    setResetMode('recovery_key');
-                    setResetCode('');
-                    setResetCodeVerified(false);
-                    setError('');
-                  }}
-                  className={`py-2 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                    resetMode === 'recovery_key'
-                      ? 'bg-surface text-ink shadow-xs'
-                      : 'text-ink-secondary hover:text-ink'
-                  }`}
-                >
-                  Recovery key
-                </button>
-                {ownerRecoveryConfigured && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={resetMode === 'owner_passcode'}
-                    onClick={() => {
-                      setResetMode('owner_passcode');
-                      setResetCode('');
-                      setResetCodeVerified(false);
-                      setError('');
-                    }}
-                    className={`py-2 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                      resetMode === 'owner_passcode'
-                        ? 'bg-surface text-ink shadow-xs'
-                        : 'text-ink-secondary hover:text-ink'
+                  CyberKing
+                </h1>
+              </div>
+            </div>
+
+            <div
+              className={`rounded-2xl p-5 sm:p-6 ${
+                isNeon ? 'neu-card' : 'neu-card-soft'
+              }`}
+            >
+              <p className="text-[15px] sm:text-base leading-relaxed text-ink-secondary">
+                CyberKing is a real-time messaging platform built for instant private chats, group
+                conversations, voice notes, and media sharing—bringing the familiar, effortless
+                experience of WhatsApp with a vibrant modern aesthetic.
+              </p>
+
+              <dl
+                className={`mt-5 pt-5 border-t grid grid-cols-3 gap-4 ${
+                  isNeon ? 'border-white/10' : 'border-hairline'
+                }`}
+              >
+                <div>
+                  <dt className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
+                    Identity
+                  </dt>
+                  <dd
+                    className={`mt-1 text-sm font-semibold font-mono ${
+                      isNeon ? 'text-[#00ffcc]' : 'text-ink'
                     }`}
                   >
-                    Owner passcode
-                  </button>
-                )}
-              </div>
-
-              <form onSubmit={handleConfirmReset} noValidate className="mt-5 space-y-4">
+                    @handle
+                  </dd>
+                </div>
                 <div>
-                  <label
-                    htmlFor="reset-confirm-email"
-                    className="block text-sm font-medium text-ink"
+                  <dt className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
+                    AI Companion
+                  </dt>
+                  <dd
+                    className={`mt-1 text-sm font-semibold ${
+                      isNeon ? 'text-[#ff5ca3]' : 'text-ink'
+                    }`}
                   >
-                    Email
-                  </label>
-                  <input
-                    id="reset-confirm-email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    maxLength={254}
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      setResetCodeVerified(false);
-                    }}
-                    placeholder="you@example.com"
-                    className="mt-1.5 w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline-strong text-[15px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors"
-                  />
+                    Mia · EN / ML
+                  </dd>
                 </div>
-
                 <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label
-                      htmlFor="reset-code"
-                      className="block text-sm font-medium text-ink"
-                    >
-                      {resetMode === 'owner_passcode'
-                        ? 'Owner recovery passcode'
-                        : resetMode === 'recovery_key'
-                          ? 'Personal recovery key'
-                          : 'Verification code'}
-                    </label>
-                    {resetMode === 'code' && resetCodeVerified ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-deep">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Verified
-                      </span>
-                    ) : (
-                      <span className="text-xs text-ink-muted">
-                        {resetMode === 'owner_passcode'
-                          ? 'Server secret'
-                          : resetMode === 'recovery_key'
-                            ? 'Single-use · 16 chars'
-                            : 'Expires in 15 min'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1.5 flex gap-2">
-                    <input
-                      id="reset-code"
-                      type={resetMode === 'owner_passcode' ? 'password' : 'text'}
-                      autoComplete="one-time-code"
-                      autoCapitalize={resetMode === 'owner_passcode' ? 'none' : 'characters'}
-                      autoCorrect="off"
-                      spellCheck={false}
-                      required
-                      maxLength={resetMode === 'owner_passcode' ? 256 : 24}
-                      value={resetCode}
-                      onChange={(e) => {
-                        if (resetMode === 'owner_passcode') {
-                          setResetCode(e.target.value);
-                        } else {
-                          setResetCode(
-                            formatCodeInput(e.target.value, resetMode === 'recovery_key' ? 4 : 2),
-                          );
-                        }
-                        setResetCodeVerified(false);
-                      }}
-                      placeholder={
-                        resetMode === 'owner_passcode'
-                          ? 'Enter configured recovery passcode'
-                          : resetMode === 'recovery_key'
-                            ? 'XXXX-XXXX-XXXX-XXXX'
-                            : 'XXXX-XXXX'
-                      }
-                      className={`flex-1 min-w-0 h-11 px-3.5 rounded-lg bg-surface border border-hairline-strong text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors ${
-                        resetMode === 'owner_passcode'
-                          ? 'text-[15px]'
-                          : 'font-mono text-[14px] tracking-wider'
-                      }`}
-                    />
-                    {resetMode === 'code' && (
-                      <button
-                        type="button"
-                        disabled={
-                          verifyingCode ||
-                          resetCode.replace(/[^A-Z0-9]/gi, '').length !== 8
-                        }
-                        onClick={() => void handleVerifyCode()}
-                        className="h-11 px-3.5 rounded-lg border border-hairline-strong bg-surface hover:bg-canvas disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium text-ink whitespace-nowrap transition-colors"
-                      >
-                        {verifyingCode ? 'Checking...' : 'Verify'}
-                      </button>
-                    )}
-                  </div>
+                  <dt className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
+                    Delivery
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-ink">Live sync</dd>
                 </div>
+              </dl>
+            </div>
 
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label
-                      htmlFor="reset-new-password"
-                      className="block text-sm font-medium text-ink"
-                    >
-                      New password
-                    </label>
-                    <span className="text-xs text-ink-muted">Min 6 characters</span>
-                  </div>
-                  <div className="relative mt-1.5">
-                    <input
-                      id="reset-new-password"
-                      type={showNewPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      required
-                      minLength={6}
-                      maxLength={128}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Choose a new password"
-                      className="w-full h-11 pl-3.5 pr-11 rounded-lg bg-surface border border-hairline-strong text-[15px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword((prev) => !prev)}
-                      aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
-                      className="absolute inset-y-0 right-0 flex items-center px-3 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:text-brand"
-                    >
-                      {showNewPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
+            {/* Creator Credits & Instagram QR + Telegram Placeholder */}
+            <CreatorCreditsCard theme={theme} />
+          </aside>
 
-                <div>
-                  <label
-                    htmlFor="reset-confirm-password"
-                    className="block text-sm font-medium text-ink"
-                  >
-                    Confirm new password
-                  </label>
-                  <input
-                    id="reset-confirm-password"
-                    type={showNewPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    required
-                    minLength={6}
-                    maxLength={128}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter your new password"
-                    className="mt-1.5 w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline-strong text-[15px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors"
-                  />
-                </div>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="px-3.5 py-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-sm text-rose-700 dark:text-rose-300"
-                  >
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full h-11 px-4 rounded-lg bg-brand hover:bg-brand-strong active:bg-brand-strong disabled:opacity-60 disabled:cursor-not-allowed text-white text-[15px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-brand"
-                >
-                  {submitting ? 'Updating password...' : 'Reset password'}
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              {/* Interactive mode segmented toggle */}
-              <div
-                role="tablist"
-                aria-label="Account mode"
-                className="grid grid-cols-2 p-1 rounded-lg bg-linen border border-hairline"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!isSignup}
-                  onClick={() => switchMode(false)}
-                  className={`py-2 px-4 text-sm font-medium rounded-md transition-colors duration-150 whitespace-nowrap ${
-                    !isSignup
-                      ? 'bg-surface text-ink shadow-xs'
-                      : 'text-ink-secondary hover:text-ink'
-                  }`}
-                >
-                  Log in
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={isSignup}
-                  onClick={() => switchMode(true)}
-                  className={`py-2 px-4 text-sm font-medium rounded-md transition-colors duration-150 whitespace-nowrap ${
-                    isSignup
-                      ? 'bg-surface text-ink shadow-xs'
-                      : 'text-ink-secondary hover:text-ink'
-                  }`}
-                >
-                  Sign up
-                </button>
-              </div>
-
-              <div className="mt-8">
-                <h2 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-ink">
-                  {isSignup
-                    ? hasUsers === false
-                      ? 'Claim admin account'
-                      : 'Create your account'
-                    : 'Log in to CyberKing'}
-                </h2>
-                <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">
-                  {isSignup
-                    ? hasUsers === false
-                      ? 'No accounts exist yet. The first user registered becomes the administrator.'
-                      : 'Pick your handle below to start messaging right away.'
-                    : 'Enter your email and password to open your conversations.'}
-                </p>
-              </div>
-
-              {activeNotice && (
-                <div
-                  role="status"
-                  className="mt-5 px-4 py-3 rounded-lg bg-brand-tint border border-brand-border text-sm text-brand-deep"
-                >
-                  {activeNotice}
-                </div>
-              )}
-
-              {googleAuthEnabled && (
-                <div className="mt-6">
+          {/* Right Column: Soft Neumorphic Login & Welcome Card */}
+          <main className="lg:col-span-6 order-1 lg:order-2 flex justify-center lg:justify-end">
+            <div
+              className={`w-full max-w-[440px] rounded-[32px] p-7 sm:p-9 ${
+                isNeon ? 'neu-card' : 'neu-card-soft'
+              }`}
+            >
+              {googlePending ? (
+                <>
                   <button
                     type="button"
-                    disabled={googleBusy || submitting}
-                    onClick={() => void handleGoogleClick()}
-                    className="w-full h-11 px-4 rounded-lg bg-white dark:bg-[#131314] hover:bg-[#f8f9fa] dark:hover:bg-[#1f1f21] active:bg-[#f1f3f4] dark:active:bg-[#2a2a2d] disabled:opacity-60 disabled:cursor-not-allowed border border-[#747775]/55 dark:border-[#8e918f]/60 text-[#1f1f1f] dark:text-[#e3e3e3] text-[14px] font-medium inline-flex items-center justify-center gap-3 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-brand"
+                    onClick={() => backToLogin()}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
                   >
-                    <GoogleLogo />
-                    <span className="truncate">
-                      {googleBusy
-                        ? 'Connecting to Google...'
-                        : isSignup
-                          ? 'Sign up with Google'
-                          : 'Sign in with Google'}
-                    </span>
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to log in
                   </button>
 
-                  <div className="relative my-5 flex items-center" aria-hidden="true">
-                    <div className="flex-1 border-t border-hairline" />
-                    <span className="px-3 text-xs text-ink-muted whitespace-nowrap">
-                      or continue with email
-                    </span>
-                    <div className="flex-1 border-t border-hairline" />
+                  <div className="mt-6 text-center">
+                    <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
+                      {hasUsers === false ? 'Claim admin handle' : 'Choose your user ID'}
+                    </h2>
+                    <p className="mt-2 text-sm text-ink-secondary leading-relaxed">
+                      Signed in as{' '}
+                      <span className="font-medium text-ink">{googlePending.email}</span>.{' '}
+                      {hasUsers === false
+                        ? 'Pick a handle to finish setting up the administrator account.'
+                        : 'Pick a unique handle below to start messaging right away.'}
+                    </p>
                   </div>
-                </div>
-              )}
 
-              <form
-                onSubmit={handleSubmit}
-                noValidate
-                className={`${googleAuthEnabled ? '' : 'mt-6 '}space-y-4`}
-              >
-                <div>
-                  <label htmlFor="auth-email" className="block text-sm font-medium text-ink">
-                    Email
-                  </label>
-                  <input
-                    id="auth-email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    maxLength={254}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="mt-1.5 w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline-strong text-[15px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors"
-                  />
-                </div>
-
-                {isSignup && (
-                  <>
+                  <form onSubmit={handleCompleteGoogleSignup} noValidate className="mt-6 space-y-4">
                     <div>
-                      <div className="flex items-baseline justify-between gap-2">
+                      <div className="flex items-baseline justify-between gap-2 px-1 mb-1.5">
                         <label
-                          htmlFor="auth-userid"
-                          className="block text-sm font-medium text-ink"
+                          htmlFor="google-userid"
+                          className="text-xs font-semibold uppercase tracking-wider text-ink-secondary"
                         >
                           User ID
                         </label>
-                        <span className="text-xs text-ink-muted">3–20 chars · a-z, 0-9, _</span>
+                        <span className="text-[11px] text-ink-muted">3–20 chars · a-z, 0-9, _</span>
                       </div>
-                      <div className="relative mt-1.5">
-                        <span
+                      <div className="relative">
+                        <AtSign
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 font-mono text-[15px] text-ink-muted"
-                        >
-                          @
-                        </span>
+                          className="pointer-events-none w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"
+                        />
                         <input
-                          id="auth-userid"
+                          id="google-userid"
                           type="text"
                           autoComplete="username"
                           autoCapitalize="none"
                           autoCorrect="off"
                           spellCheck={false}
+                          autoFocus
                           required
                           maxLength={20}
-                          value={userId}
+                          value={googlePending.userId}
                           onChange={(e) =>
-                            setUserId(e.target.value.toLowerCase().replace(/\s+/g, ''))
+                            setGooglePending((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    userId: e.target.value.toLowerCase().replace(/\s+/g, ''),
+                                  }
+                                : prev,
+                            )
                           }
                           placeholder="choose_a_user_id"
-                          aria-invalid={!userIdValid}
-                          className={`w-full h-11 pl-8 pr-3.5 rounded-lg bg-surface border font-mono text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 transition-colors ${
-                            userIdValid
-                              ? 'border-hairline-strong focus:border-brand focus:ring-brand/20'
-                              : 'border-[#b91c1c] focus:border-[#b91c1c] focus:ring-[#b91c1c]/20'
+                          aria-invalid={!pendingUserIdValid}
+                          className={`${pillInputClass} font-mono ${
+                            !pendingUserIdValid ? '!border-rose-500' : ''
                           }`}
                         />
                       </div>
-                      {!userIdValid && (
-                        <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+                      {!pendingUserIdValid && (
+                        <p className="mt-1.5 px-2 text-xs text-rose-500">
                           Use 3–20 lowercase letters, numbers, or underscores.
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <div className="flex items-baseline justify-between gap-2">
+                      <div className="flex items-baseline justify-between gap-2 px-1 mb-1.5">
                         <label
-                          htmlFor="auth-displayname"
-                          className="block text-sm font-medium text-ink"
+                          htmlFor="google-displayname"
+                          className="text-xs font-semibold uppercase tracking-wider text-ink-secondary"
                         >
                           Display name
                         </label>
-                        <span className="text-xs text-ink-muted">Optional</span>
+                        <span className="text-[11px] text-ink-muted">Optional</span>
                       </div>
+                      <div className="relative">
+                        <User
+                          aria-hidden="true"
+                          className="pointer-events-none w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"
+                        />
+                        <input
+                          id="google-displayname"
+                          type="text"
+                          autoComplete="name"
+                          maxLength={40}
+                          value={googlePending.displayName}
+                          onChange={(e) =>
+                            setGooglePending((prev) =>
+                              prev ? { ...prev, displayName: e.target.value } : prev,
+                            )
+                          }
+                          placeholder="How others see you"
+                          className={pillInputClass}
+                        />
+                      </div>
+                    </div>
+
+                    {error && (
+                      <div
+                        role="alert"
+                        className="px-4 py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-xs text-rose-400"
+                      >
+                        {error}
+                      </div>
+                    )}
+
+                    <button type="submit" disabled={submitting} className={primaryBtnClass}>
+                      <span>{submitting ? 'Creating account...' : 'Continue to CyberKing'}</span>
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2.5 w-8 h-8 rounded-full bg-white/20 flex items-center justify-center"
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                      </span>
+                    </button>
+                  </form>
+                </>
+              ) : resetStep === 'request' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => backToLogin()}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to log in
+                  </button>
+
+                  <div className="mt-6 text-center">
+                    <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
+                      Reset Password
+                    </h2>
+                    <p className="mt-2 text-sm text-ink-secondary leading-relaxed">
+                      {emailDeliveryConfigured
+                        ? 'Enter your account email and we will send a one-time verification code valid for 15 minutes.'
+                        : 'Enter your account email to request a one-time verification code from an administrator, or use your saved recovery key.'}
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleRequestReset} noValidate className="mt-6 space-y-4">
+                    <div className="relative">
+                      <label htmlFor="reset-request-email" className="sr-only">
+                        Email
+                      </label>
+                      <Mail
+                        aria-hidden="true"
+                        className="pointer-events-none w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"
+                      />
                       <input
-                        id="auth-displayname"
-                        type="text"
-                        autoComplete="name"
-                        maxLength={40}
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="How others see you in threads"
-                        className="mt-1.5 w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline-strong text-[15px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors"
+                        id="reset-request-email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        maxLength={254}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Account email address"
+                        className={pillInputClass}
                       />
                     </div>
-                  </>
-                )}
 
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label
-                      htmlFor="auth-password"
-                      className="block text-sm font-medium text-ink"
+                    {error && (
+                      <div
+                        role="alert"
+                        className="px-4 py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-xs text-rose-400"
+                      >
+                        {error}
+                      </div>
+                    )}
+
+                    <button type="submit" disabled={submitting} className={primaryBtnClass}>
+                      <span>
+                        {submitting
+                          ? 'Submitting...'
+                          : emailDeliveryConfigured
+                            ? 'Send code'
+                            : 'Request code'}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2.5 w-8 h-8 rounded-full bg-white/20 flex items-center justify-center"
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                      </span>
+                    </button>
+                  </form>
+
+                  <p className="mt-6 text-center text-xs text-ink-secondary">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError('');
+                        setResetInfo(null);
+                        setResetStep('confirm');
+                      }}
+                      className={`font-semibold hover:underline underline-offset-4 ${
+                        isNeon ? 'text-[#00ffcc]' : 'text-brand-deep'
+                      }`}
                     >
-                      Password
-                    </label>
-                    {isSignup ? (
-                      <span className="text-xs text-ink-muted">Min 6 characters</span>
-                    ) : (
+                      Already have a code or recovery key?
+                    </button>
+                  </p>
+                </>
+              ) : resetStep === 'confirm' ? (
+                <>
+                  <div className="flex items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={() => backToLogin()}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError('');
+                        setResetStep('request');
+                      }}
+                      className={`text-xs font-semibold hover:underline underline-offset-4 ${
+                        isNeon ? 'text-[#00ffcc]' : 'text-brand-deep'
+                      }`}
+                    >
+                      Request new code
+                    </button>
+                  </div>
+
+                  <div className="mt-5 text-center">
+                    <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
+                      Verify &amp; Set Password
+                    </h2>
+                    <p className="mt-1.5 text-xs text-ink-secondary leading-relaxed">
+                      Enter your one-time code or recovery key. Existing sessions will be signed
+                      out.
+                    </p>
+                  </div>
+
+                  {resetInfo && (
+                    <div
+                      role="status"
+                      className="mt-4 px-4 py-2.5 rounded-2xl bg-brand-tint border border-brand-border text-xs text-brand-deep leading-relaxed"
+                    >
+                      {resetInfo}
+                    </div>
+                  )}
+
+                  <div
+                    role="tablist"
+                    aria-label="Verification method"
+                    className={`mt-5 grid ${
+                      ownerRecoveryConfigured ? 'grid-cols-3' : 'grid-cols-2'
+                    } p-1 rounded-full ${isNeon ? 'neu-inset' : 'neu-inset-soft'}`}
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={resetMode === 'code'}
+                      onClick={() => {
+                        setResetMode('code');
+                        setResetCode('');
+                        setResetCodeVerified(false);
+                        setError('');
+                      }}
+                      className={`py-2 px-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
+                        resetMode === 'code'
+                          ? isNeon
+                            ? 'rgb-nav-pill-active'
+                            : 'bg-surface text-ink shadow-xs'
+                          : 'text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      Reset code
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={resetMode === 'recovery_key'}
+                      onClick={() => {
+                        setResetMode('recovery_key');
+                        setResetCode('');
+                        setResetCodeVerified(false);
+                        setError('');
+                      }}
+                      className={`py-2 px-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
+                        resetMode === 'recovery_key'
+                          ? isNeon
+                            ? 'rgb-nav-pill-active'
+                            : 'bg-surface text-ink shadow-xs'
+                          : 'text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      Recovery key
+                    </button>
+                    {ownerRecoveryConfigured && (
                       <button
                         type="button"
-                        onClick={() => openResetFlow('request')}
-                        className="text-xs font-medium text-brand-deep hover:text-brand-deep hover:underline underline-offset-4 focus-visible:outline-none focus-visible:underline"
+                        role="tab"
+                        aria-selected={resetMode === 'owner_passcode'}
+                        onClick={() => {
+                          setResetMode('owner_passcode');
+                          setResetCode('');
+                          setResetCodeVerified(false);
+                          setError('');
+                        }}
+                        className={`py-2 px-2 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
+                          resetMode === 'owner_passcode'
+                            ? isNeon
+                              ? 'rgb-nav-pill-active'
+                              : 'bg-surface text-ink shadow-xs'
+                            : 'text-ink-secondary hover:text-ink'
+                        }`}
                       >
-                        Forgot password?
+                        Owner key
                       </button>
                     )}
                   </div>
-                  <div className="relative mt-1.5">
-                    <input
-                      id="auth-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={isSignup ? 'new-password' : 'current-password'}
-                      required
-                      minLength={6}
-                      maxLength={128}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Password (min 6 characters)"
-                      className="w-full h-11 pl-3.5 pr-11 rounded-lg bg-surface border border-hairline-strong text-[15px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors"
-                    />
+
+                  <form onSubmit={handleConfirmReset} noValidate className="mt-5 space-y-3.5">
+                    <div className="relative">
+                      <label htmlFor="reset-confirm-email" className="sr-only">
+                        Email
+                      </label>
+                      <Mail
+                        aria-hidden="true"
+                        className="pointer-events-none w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"
+                      />
+                      <input
+                        id="reset-confirm-email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        maxLength={254}
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setResetCodeVerified(false);
+                        }}
+                        placeholder="you@example.com"
+                        className={pillInputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between gap-2 px-2 mb-1">
+                        <label
+                          htmlFor="reset-code"
+                          className="text-[11px] font-medium text-ink-secondary"
+                        >
+                          {resetMode === 'owner_passcode'
+                            ? 'Owner recovery passcode'
+                            : resetMode === 'recovery_key'
+                              ? 'Personal recovery key'
+                              : 'Verification code'}
+                        </label>
+                        {resetMode === 'code' && resetCodeVerified ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#00ffcc]">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Verified
+                          </span>
+                        ) : (
+                          <span className="text-[10.5px] text-ink-muted">
+                            {resetMode === 'owner_passcode'
+                              ? 'Server secret'
+                              : resetMode === 'recovery_key'
+                                ? '16 chars'
+                                : '15 min TTL'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          id="reset-code"
+                          type={resetMode === 'owner_passcode' ? 'password' : 'text'}
+                          autoComplete="one-time-code"
+                          autoCapitalize={resetMode === 'owner_passcode' ? 'none' : 'characters'}
+                          autoCorrect="off"
+                          spellCheck={false}
+                          required
+                          maxLength={resetMode === 'owner_passcode' ? 256 : 24}
+                          value={resetCode}
+                          onChange={(e) => {
+                            if (resetMode === 'owner_passcode') {
+                              setResetCode(e.target.value);
+                            } else {
+                              setResetCode(
+                                formatCodeInput(
+                                  e.target.value,
+                                  resetMode === 'recovery_key' ? 4 : 2,
+                                ),
+                              );
+                            }
+                            setResetCodeVerified(false);
+                          }}
+                          placeholder={
+                            resetMode === 'owner_passcode'
+                              ? 'Server recovery passcode'
+                              : resetMode === 'recovery_key'
+                                ? 'XXXX-XXXX-XXXX-XXXX'
+                                : 'XXXX-XXXX'
+                          }
+                          className={`${pillInputPlainClass} flex-1 min-w-0 ${
+                            resetMode === 'owner_passcode' ? '' : 'font-mono tracking-wider'
+                          }`}
+                        />
+                        {resetMode === 'code' && (
+                          <button
+                            type="button"
+                            disabled={
+                              verifyingCode ||
+                              resetCode.replace(/[^A-Z0-9]/gi, '').length !== 8
+                            }
+                            onClick={() => void handleVerifyCode()}
+                            className={`h-12 px-4 rounded-full text-xs font-semibold whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
+                              isNeon
+                                ? 'neu-tile text-[#00ffcc]'
+                                : 'border border-hairline-strong bg-surface hover:bg-canvas text-ink'
+                            }`}
+                          >
+                            {verifyingCode ? 'Checking...' : 'Verify'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="relative">
+                      <label htmlFor="reset-new-password" className="sr-only">
+                        New password
+                      </label>
+                      <Lock
+                        aria-hidden="true"
+                        className="pointer-events-none w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"
+                      />
+                      <input
+                        id="reset-new-password"
+                        type={showNewPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        required
+                        minLength={6}
+                        maxLength={128}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="New password (min 6 chars)"
+                        className={`${pillInputClass} !pr-12`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                        className="absolute inset-y-0 right-1 flex items-center px-3 text-ink-muted hover:text-ink"
+                      >
+                        {showNewPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="relative">
+                      <label htmlFor="reset-confirm-password" className="sr-only">
+                        Confirm new password
+                      </label>
+                      <Lock
+                        aria-hidden="true"
+                        className="pointer-events-none w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"
+                      />
+                      <input
+                        id="reset-confirm-password"
+                        type={showNewPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        required
+                        minLength={6}
+                        maxLength={128}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Confirm new password"
+                        className={pillInputClass}
+                      />
+                    </div>
+
+                    {error && (
+                      <div
+                        role="alert"
+                        className="px-4 py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-xs text-rose-400"
+                      >
+                        {error}
+                      </div>
+                    )}
+
+                    <button type="submit" disabled={submitting} className={primaryBtnClass}>
+                      <span>{submitting ? 'Updating...' : 'Reset password'}</span>
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2.5 w-8 h-8 rounded-full bg-white/20 flex items-center justify-center"
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                      </span>
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  {/* Centered Raised Extruded Logo Squircle */}
+                  <div className="flex flex-col items-center text-center">
+                    <div
+                      className={`w-[88px] h-[88px] rounded-[26px] p-2 flex items-center justify-center ${
+                        isNeon ? 'neu-logo-squircle' : 'neu-card-soft'
+                      }`}
+                    >
+                      <img
+                        src={CYBERKING_LOGO_URL}
+                        alt="CyberKing emblem"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full rounded-[19px] object-cover"
+                      />
+                    </div>
+
+                    <h2 className="mt-5 font-display text-[1.9rem] leading-tight font-bold tracking-tight text-ink">
+                      {isSignup
+                        ? hasUsers === false
+                          ? 'Claim Admin'
+                          : 'Create Account'
+                        : 'Welcome Back'}
+                    </h2>
+                    <p className="mt-1.5 text-xs sm:text-[13px] tracking-[0.16em] text-ink-muted">
+                      {isSignup
+                        ? hasUsers === false
+                          ? 'Initialize your workspace'
+                          : 'Join CyberKing today'
+                        : 'Sign in to continue'}
+                    </p>
+                  </div>
+
+                  {/* Inset Segmented Mode Switcher */}
+                  <div
+                    role="tablist"
+                    aria-label="Account mode"
+                    className={`mt-6 grid grid-cols-2 p-1 rounded-full ${
+                      isNeon ? 'neu-inset' : 'neu-inset-soft'
+                    }`}
+                  >
                     <button
                       type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute inset-y-0 right-0 flex items-center px-3 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:text-brand"
+                      role="tab"
+                      aria-selected={!isSignup}
+                      onClick={() => switchMode(false)}
+                      className={`py-2 px-4 text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap ${
+                        !isSignup
+                          ? isNeon
+                            ? 'rgb-nav-pill-active'
+                            : 'bg-surface text-ink shadow-xs'
+                          : 'text-ink-secondary hover:text-ink'
+                      }`}
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      Log in
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={isSignup}
+                      onClick={() => switchMode(true)}
+                      className={`py-2 px-4 text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap ${
+                        isSignup
+                          ? isNeon
+                            ? 'rgb-nav-pill-active'
+                            : 'bg-surface text-ink shadow-xs'
+                          : 'text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      Sign up
                     </button>
                   </div>
-                </div>
 
-                {error && (
-                  <div
-                    role="alert"
-                    className="px-3.5 py-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-sm text-rose-700 dark:text-rose-300"
-                  >
-                    {error}
-                  </div>
-                )}
+                  {activeNotice && (
+                    <div
+                      role="status"
+                      className="mt-4 px-4 py-2.5 rounded-2xl bg-brand-tint border border-brand-border text-xs text-brand-deep text-center"
+                    >
+                      {activeNotice}
+                    </div>
+                  )}
 
-                <button
-                  type="submit"
-                  disabled={submitting || googleBusy}
-                  className="w-full h-11 px-4 rounded-lg bg-brand hover:bg-brand-strong active:bg-brand-strong disabled:opacity-60 disabled:cursor-not-allowed text-white text-[15px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-brand"
-                >
-                  {submitting
-                    ? isSignup
-                      ? 'Creating account...'
-                      : 'Logging in...'
-                    : isSignup
-                      ? hasUsers === false
-                        ? 'Create admin account'
-                        : 'Create account'
-                      : 'Log in'}
-                </button>
-              </form>
+                  <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-3.5">
+                    <div className="relative">
+                      <label htmlFor="auth-email" className="sr-only">
+                        Email
+                      </label>
+                      <Mail
+                        aria-hidden="true"
+                        className={`pointer-events-none w-[17px] h-[17px] absolute left-4 top-1/2 -translate-y-1/2 ${
+                          isNeon ? 'text-[#00ffcc]/70' : 'text-ink-muted'
+                        }`}
+                      />
+                      <input
+                        id="auth-email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        maxLength={254}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Email address"
+                        className={pillInputClass}
+                      />
+                    </div>
 
-              <p className="mt-6 text-center text-sm text-ink-secondary">
-                {isSignup ? 'Have an account?' : 'New here?'}{' '}
-                <button
-                  type="button"
-                  onClick={() => switchMode(!isSignup)}
-                  className="font-medium text-brand-deep hover:text-brand-deep hover:underline underline-offset-4 focus-visible:outline-none focus-visible:underline"
-                >
-                  {isSignup ? 'Log in' : 'Sign up'}
-                </button>
-              </p>
-            </>
-          )}
+                    {isSignup && (
+                      <>
+                        <div>
+                          <div className="relative">
+                            <label htmlFor="auth-userid" className="sr-only">
+                              User ID
+                            </label>
+                            <AtSign
+                              aria-hidden="true"
+                              className={`pointer-events-none w-[17px] h-[17px] absolute left-4 top-1/2 -translate-y-1/2 ${
+                                isNeon ? 'text-[#a855f7]/80' : 'text-ink-muted'
+                              }`}
+                            />
+                            <input
+                              id="auth-userid"
+                              type="text"
+                              autoComplete="username"
+                              autoCapitalize="none"
+                              autoCorrect="off"
+                              spellCheck={false}
+                              required
+                              maxLength={20}
+                              value={userId}
+                              onChange={(e) =>
+                                setUserId(e.target.value.toLowerCase().replace(/\s+/g, ''))
+                              }
+                              placeholder="user_id (3–20 chars)"
+                              aria-invalid={!userIdValid}
+                              className={`${pillInputClass} font-mono ${
+                                !userIdValid ? '!border-rose-500' : ''
+                              }`}
+                            />
+                          </div>
+                          {!userIdValid && (
+                            <p className="mt-1 px-3 text-[11px] text-rose-400">
+                              Use 3–20 lowercase letters, numbers, or underscores.
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="relative">
+                          <label htmlFor="auth-displayname" className="sr-only">
+                            Display name (optional)
+                          </label>
+                          <User
+                            aria-hidden="true"
+                            className={`pointer-events-none w-[17px] h-[17px] absolute left-4 top-1/2 -translate-y-1/2 ${
+                              isNeon ? 'text-[#00ffcc]/65' : 'text-ink-muted'
+                            }`}
+                          />
+                          <input
+                            id="auth-displayname"
+                            type="text"
+                            autoComplete="name"
+                            maxLength={40}
+                            value={displayName}
+                            onChange={(e) => setDisplayName(e.target.value)}
+                            placeholder="Display name (optional)"
+                            className={pillInputClass}
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    <div className="relative">
+                      <label htmlFor="auth-password" className="sr-only">
+                        Password
+                      </label>
+                      <Lock
+                        aria-hidden="true"
+                        className={`pointer-events-none w-[17px] h-[17px] absolute left-4 top-1/2 -translate-y-1/2 ${
+                          isNeon ? 'text-[#ff2a85]/75' : 'text-ink-muted'
+                        }`}
+                      />
+                      <input
+                        id="auth-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={isSignup ? 'new-password' : 'current-password'}
+                        required
+                        minLength={6}
+                        maxLength={128}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={isSignup ? 'Password (min 6 chars)' : 'Password'}
+                        className={`${pillInputClass} !pr-12`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute inset-y-0 right-1 flex items-center px-3 text-ink-muted hover:text-ink focus-visible:outline-none"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="w-[17px] h-[17px]" />
+                        ) : (
+                          <Eye className="w-[17px] h-[17px]" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 px-1 pt-0.5 text-xs">
+                      <label className="inline-flex items-center gap-2 cursor-pointer select-none text-ink-secondary hover:text-ink transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={rememberEmail}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setRememberEmail(next);
+                            persistRememberChoice(next, email);
+                          }}
+                          className="sr-only"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${
+                            rememberEmail
+                              ? isNeon
+                                ? 'bg-gradient-to-br from-[#00d4aa] via-[#7c3aed] to-[#ff2a85] text-white shadow-[0_0_10px_rgba(0,255,204,0.38)]'
+                                : 'bg-brand text-white'
+                              : isNeon
+                                ? 'neu-inset text-transparent'
+                                : 'neu-inset-soft text-transparent'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                        </span>
+                        <span className="font-medium">Remember Me</span>
+                      </label>
+
+                      {!isSignup ? (
+                        <button
+                          type="button"
+                          onClick={() => openResetFlow('request')}
+                          className={`font-semibold hover:underline underline-offset-4 focus-visible:outline-none ${
+                            isNeon ? 'text-[#00ffcc]' : 'text-brand-deep'
+                          }`}
+                        >
+                          Forgot Password?
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-ink-muted">Min 6 chars</span>
+                      )}
+                    </div>
+
+                    {error && (
+                      <div
+                        role="alert"
+                        className="px-4 py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-xs text-rose-400"
+                      >
+                        {error}
+                      </div>
+                    )}
+
+                    <div className="pt-1.5">
+                      <button
+                        type="submit"
+                        disabled={submitting || googleBusy}
+                        className={primaryBtnClass}
+                      >
+                        <span>
+                          {submitting
+                            ? isSignup
+                              ? 'Creating account...'
+                              : 'Signing in...'
+                            : isSignup
+                              ? hasUsers === false
+                                ? 'Create Admin'
+                                : 'Sign Up'
+                              : 'Login'}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-2.5 w-8 h-8 rounded-full bg-white/20 flex items-center justify-center"
+                        >
+                          <ArrowRight className="w-4 h-4" />
+                        </span>
+                      </button>
+                    </div>
+                  </form>
+
+                  {googleAuthEnabled && (
+                    <div className="mt-6">
+                      <div className="relative flex items-center" aria-hidden="true">
+                        <div className="flex-1 h-px bg-hairline-strong/60" />
+                        <span className="px-3 text-[10px] font-mono uppercase tracking-[0.2em] text-ink-muted whitespace-nowrap">
+                          OR CONTINUE WITH
+                        </span>
+                        <div className="flex-1 h-px bg-hairline-strong/60" />
+                      </div>
+
+                      <div className="mt-4 flex justify-center">
+                        <button
+                          type="button"
+                          disabled={googleBusy || submitting}
+                          onClick={() => void handleGoogleClick()}
+                          className={`h-12 px-6 rounded-2xl inline-flex items-center justify-center gap-2.5 text-sm font-semibold disabled:opacity-55 disabled:cursor-not-allowed ${
+                            isNeon
+                              ? 'neu-tile text-ink'
+                              : 'neu-card-soft text-ink hover:brightness-98'
+                          }`}
+                        >
+                          <GoogleLogo />
+                          <span>
+                            {googleBusy
+                              ? 'Connecting...'
+                              : isSignup
+                                ? 'Sign up with Google'
+                                : 'Continue with Google'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <p className="mt-6 text-center text-xs text-ink-secondary">
+                    {isSignup ? 'Already have an account?' : 'New to CyberKing?'}{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode(!isSignup)}
+                      className={`font-semibold hover:underline underline-offset-4 ${
+                        isNeon ? 'text-[#ff5ca3]' : 'text-brand-deep'
+                      }`}
+                    >
+                      {isSignup ? 'Login' : 'Create account'}
+                    </button>
+                  </p>
+
+                  <p className="mt-5 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-ink-muted">
+                    Private · Instant · Real-Time
+                  </p>
+                </>
+              )}
+            </div>
+          </main>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

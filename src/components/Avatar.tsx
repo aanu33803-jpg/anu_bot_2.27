@@ -114,26 +114,33 @@ export function Avatar({
     previewUrl || loadedUrl || (kind === 'bot' ? DEFAULT_BOT_AVATAR_URL : null);
   const ringClass =
     storyRing === 'unseen'
-      ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface'
+      ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface neon-avatar-story-unseen'
       : storyRing === 'seen'
         ? 'ring-2 ring-hairline-strong ring-offset-2 ring-offset-surface'
         : '';
+  const isLarge = size === 'lg' || size === 'xl';
+  const neonWrapClass = `neon-avatar-wrap ${isLarge ? 'neon-avatar-wrap-lg' : ''} ${
+    kind === 'bot' ? 'neon-avatar-wrap-bot' : ''
+  }`;
+  const neonRingClass = `neon-avatar-ring ${
+    kind === 'bot' ? 'neon-avatar-ring-bot' : ''
+  } ${isLarge ? 'neon-avatar-ring-lg' : ''}`;
 
   return (
-    <div className="relative shrink-0">
+    <div className={`relative shrink-0 ${neonWrapClass}`}>
       {activeImageSrc && !imgFailed ? (
         <img
           src={activeImageSrc}
           alt={`${label} profile picture`}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className={`${SIZE_MAP[size]} ${ringClass} rounded-full object-cover ${
+          className={`${SIZE_MAP[size]} ${neonRingClass} ${ringClass} rounded-full object-cover ${
             kind === 'bot' ? 'object-top' : 'object-center'
           } select-none bg-surface-muted border border-hairline/60 transition-shadow`}
         />
       ) : (
         <div
-          className={`${SIZE_MAP[size]} ${tone} ${ringClass} rounded-full flex items-center justify-center font-medium select-none tracking-tight transition-shadow`}
+          className={`${SIZE_MAP[size]} ${tone} ${neonRingClass} ${ringClass} rounded-full flex items-center justify-center font-medium select-none tracking-tight transition-shadow`}
           aria-hidden="true"
         >
           {kind === 'group' || kind === 'channel' ? (
@@ -148,7 +155,7 @@ export function Avatar({
       {(kind === 'user' || kind === 'bot') && online === true && (
         <span
           title="Online"
-          className="absolute -bottom-0.5 -right-0.5 block w-3 h-3 rounded-full bg-[#15803d] dark:bg-emerald-400 ring-2 ring-surface"
+          className="neon-online-dot absolute -bottom-0.5 -right-0.5 z-10 block w-3 h-3 rounded-full bg-[#15803d] dark:bg-emerald-400 ring-2 ring-surface"
         />
       )}
     </div>

@@ -191,10 +191,10 @@ export function VoicemailPlayer({
           type="button"
           onClick={() => void togglePlay()}
           aria-label={playing ? `Pause ${kindLabel.toLowerCase()}` : `Play ${kindLabel.toLowerCase()}`}
-          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all ${
             isOwn
-              ? 'bg-brand hover:bg-brand-strong text-white'
-              : 'bg-brand-tint hover:bg-brand-tint-hover text-brand-deep'
+              ? 'bg-brand hover:bg-brand-strong text-white neon-play-btn'
+              : 'bg-brand-tint hover:bg-brand-tint-hover text-brand-deep neon-play-btn'
           }`}
         >
           {loading ? (
@@ -232,7 +232,7 @@ export function VoicemailPlayer({
                   style={{ height: `${height}%` }}
                   className={`flex-1 rounded-[1px] transition-colors ${
                     filled
-                      ? 'bg-brand dark:bg-[#5fd3c2]'
+                      ? 'bg-brand dark:bg-[#5fd3c2] neon-wave-active'
                       : isOwn
                         ? 'bg-[#8fbdb5] dark:bg-[#31685f]'
                         : 'bg-[#cdc5ba] dark:bg-[#384a46]'

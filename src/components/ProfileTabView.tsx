@@ -40,6 +40,7 @@ import {
   type UserSelf,
 } from '../types';
 import { Avatar } from './Avatar';
+import { CreatorCreditsCard } from './CreatorCreditsCard';
 import { WallpaperBackdrop, WallpaperPicker } from './WallpaperBackdrop';
 
 type SettingsSection =
@@ -977,41 +978,44 @@ export function ProfileTabView({
               onClick={() => onSetTheme('neon')}
               className={`rounded-xl border p-3 text-left transition-colors ${
                 theme === 'neon'
-                  ? 'border-[#00ffcc] ring-1 ring-[#00ffcc] bg-[#071f1b]'
+                  ? 'border-[#00ffcc]/75 ring-1 ring-[#ff2a85]/50 bg-[#141720]'
                   : 'border-hairline-strong bg-surface hover:bg-surface-muted'
               }`}
             >
-              <div className="relative h-20 rounded-lg bg-[#05080a] border border-[#00ffcc]/40 p-2.5 flex flex-col justify-between overflow-hidden">
+              <div className="relative h-20 rounded-lg bg-[#090b11] border border-white/10 p-2.5 flex flex-col justify-between overflow-hidden">
                 <img
                   src="/assets/aistudio/IMG_0418_f02db0f6.jpeg"
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover object-center opacity-45"
+                  className="absolute inset-0 w-full h-full object-cover object-center opacity-32"
                 />
                 <div
                   aria-hidden="true"
-                  className="relative z-10 font-mono text-[8px] tracking-widest text-[#00ffcc]/65 truncate"
+                  className="relative z-10 font-mono text-[8px] tracking-widest truncate flex gap-2"
                 >
-                  01A9 10F4 00FF C109 0101 8E0A 1100
+                  <span className="text-[#00ffcc]/80">01A9 10F4</span>
+                  <span className="text-[#ff2a85]/80">FF2A 8E0A</span>
+                  <span className="text-[#a855f7]/80">C109 1100</span>
                 </div>
                 <div className="relative z-10 flex items-center justify-between gap-2">
-                  <div className="w-2/5 h-2.5 rounded bg-[#121212] border border-[#00ffcc]/30" />
-                  <div className="w-2/5 h-2.5 rounded bg-[#07241f] border border-[#00ffcc]/55" />
+                  <div className="w-2/5 h-2.5 rounded-full bg-[#181c26] border border-white/12 shadow-sm" />
+                  <div className="w-2/5 h-2.5 rounded-full bg-gradient-to-r from-[#0e302e] via-[#1b1a38] to-[#2e122a] border border-[#00ffcc]/45" />
                 </div>
-                <div className="relative z-10 h-5 rounded-full bg-[#121212] border border-[#00ffcc] shadow-[0_0_10px_rgba(0,255,204,0.55)] flex items-center justify-center font-mono text-[9px] text-[#00ffcc]">
-                  Neon Chat Bar
+                <div className="relative z-10 h-5 rounded-full bg-[#131620] border border-[#00ffcc]/70 shadow-[-4px_0_10px_rgba(0,255,204,0.4),4px_0_10px_rgba(255,42,133,0.4)] flex items-center justify-center font-mono text-[9px] text-[#f0f6fc]">
+                  CyberKing RGB Bar
                 </div>
               </div>
               <div className="mt-2.5 flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
                   <Terminal className="w-4 h-4 text-[#00ffcc]" />
-                  Neon Matrix
+                  Cyber RGB Matrix
                 </span>
                 {theme === 'neon' && <Check className="w-4 h-4 text-[#00ffcc]" />}
               </div>
               <p className="mt-0.5 text-xs text-ink-muted">
-                Dark hacking backdrop, falling Matrix code rain, and glowing neon chat bar.
+                Matte charcoal neumorphic cards, RGB Matrix rain, and glowing neon pink &amp; cyan
+                lighting.
               </p>
             </button>
 
@@ -1176,7 +1180,7 @@ export function ProfileTabView({
       key: 'appearance',
       label: 'Appearance',
       subtitle: `Theme: ${
-        theme === 'neon' ? 'Neon Matrix' : theme === 'dark' ? 'Dark' : 'Light'
+        theme === 'neon' ? 'Cyber RGB Matrix' : theme === 'dark' ? 'Dark' : 'Light'
       }`,
       icon: Palette,
     },
@@ -1191,7 +1195,7 @@ export function ProfileTabView({
   return (
     <div className="pb-6">
       {/* Clickable WhatsApp-style profile row */}
-      <div className="px-4 py-4 border-b border-hairline flex items-center gap-3.5">
+      <div className="neon-profile-header px-4 py-4 border-b border-hairline flex items-center gap-3.5">
         <div className="relative shrink-0">
           <button
             type="button"
@@ -1323,12 +1327,17 @@ export function ProfileTabView({
         )}
       </nav>
 
+      {/* Creator Credits & Official Instagram QR */}
+      <div className="mt-4 px-4">
+        <CreatorCreditsCard compact theme={theme} />
+      </div>
+
       {/* Log out */}
       <div className="mt-4 pt-3 px-4 border-t border-hairline-subtle">
         <button
           type="button"
           onClick={() => void onLogout()}
-          className="w-full h-11 rounded-lg border border-hairline-strong bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-900/60 text-rose-700 dark:text-rose-400 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+          className="w-full h-11 rounded-xl border border-hairline-strong bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-900/60 text-rose-700 dark:text-rose-400 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
         >
           <LogOut className="w-4 h-4" />
           <span>Log out</span>

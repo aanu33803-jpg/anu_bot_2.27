@@ -8,17 +8,52 @@ interface MatrixRainCanvasProps {
   opacityClass?: string;
   /** Column glyph size in CSS pixels. */
   fontSize?: number;
+  /** Enable multi-color Cyberpunk RGB glyph streams (cyan, neon pink, electric violet). */
+  rgbMode?: boolean;
   /** Optional additional class names. */
   className?: string;
 }
 
+type StreamPalette = {
+  headBright: string;
+  head: string;
+  trail: (alpha: number) => string;
+};
+
+const CYAN_STREAM: StreamPalette = {
+  headBright: '#e0fff9',
+  head: '#00ffcc',
+  trail: (a) => `rgba(0, 255, 204, ${a})`,
+};
+
+const PINK_STREAM: StreamPalette = {
+  headBright: '#ffd6e9',
+  head: '#ff2a85',
+  trail: (a) => `rgba(255, 42, 133, ${a})`,
+};
+
+const VIOLET_STREAM: StreamPalette = {
+  headBright: '#ede9fe',
+  head: '#a855f7',
+  trail: (a) => `rgba(168, 85, 247, ${a})`,
+};
+
+function pickStreamPalette(rgbMode: boolean): StreamPalette {
+  if (!rgbMode) return CYAN_STREAM;
+  const r = Math.random();
+  if (r < 0.68) return CYAN_STREAM;
+  if (r < 0.87) return PINK_STREAM;
+  return VIOLET_STREAM;
+}
+
 /**
- * Lightweight animated Matrix code rain canvas rendered in #00ffcc neon cyan-green.
+ * Lightweight animated Cyberpunk Matrix code rain canvas with multi-color RGB streams.
  * Respects `prefers-reduced-motion` by drawing a single crisp static frame.
  */
 export function MatrixRainCanvas({
-  opacityClass = 'opacity-55',
+  opacityClass = 'opacity-50',
   fontSize = 14,
+  rgbMode = true,
   className = '',
 }: MatrixRainCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -40,9 +75,10 @@ export function MatrixRainCanvas({
     let height = 0;
     let drops: number[] = [];
     let speeds: number[] = [];
+    let palettes: StreamPalette[] = [];
     let rafId: number | null = null;
     let lastFrameTime = 0;
-    const frameIntervalMs = 52; // ~19 fps for authentic crisp Matrix cadence & low CPU usage
+    const frameIntervalMs = 54;
 
     function pickGlyph(): string {
       return MATRIX_GLYPHS[Math.floor(Math.random() * MATRIX_GLYPHS.length)];
@@ -59,22 +95,22 @@ export function MatrixRainCanvas({
       const cols = Math.max(1, Math.ceil(width / fontSize));
       const maxRows = Math.max(1, Math.ceil(height / fontSize));
       drops = Array.from({ length: cols }, () => Math.random() * maxRows);
-      speeds = Array.from({ length: cols }, () => 0.45 + Math.random() * 0.85);
+      speeds = Array.from({ length: cols }, () => 0.42 + Math.random() * 0.82);
+      palettes = Array.from({ length: cols }, () => pickStreamPalette(rgbMode));
 
       ctx.clearRect(0, 0, width, height);
       ctx.font = `600 ${fontSize}px "IBM Plex Mono", "Courier New", monospace`;
       ctx.textBaseline = 'top';
 
-      // Pre-seed short vertical trails so rain looks alive on frame 1 (and under reduced motion)
       for (let i = 0; i < cols; i++) {
+        const pal = palettes[i];
         const headRow = Math.floor(drops[i]);
         const trailLen = 4 + Math.floor(Math.random() * 7);
         for (let t = trailLen; t >= 0; t--) {
           const y = (headRow - t) * fontSize;
           if (y < -fontSize || y > height) continue;
-          const alpha = t === 0 ? 0.92 : Math.max(0.06, (1 - t / (trailLen + 1)) * 0.48);
-          ctx.fillStyle =
-            t === 0 ? `rgba(186, 255, 243, ${alpha})` : `rgba(0, 255, 204, ${alpha})`;
+          const alpha = t === 0 ? 0.9 : Math.max(0.06, (1 - t / (trailLen + 1)) * 0.46);
+          ctx.fillStyle = t === 0 ? pal.headBright : pal.trail(alpha);
           ctx.fillText(pickGlyph(), i * fontSize, y);
         }
       }
@@ -110,7 +146,6 @@ export function MatrixRainCanvas({
       if (now - lastFrameTime < frameIntervalMs) return;
       lastFrameTime = now;
 
-      // Gently fade previous glyphs so trailing glow dissolves without hiding underlying photo
       ctx.globalCompositeOperation = 'destination-out';
       ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
       ctx.fillRect(0, 0, width, height);
@@ -120,26 +155,26 @@ export function MatrixRainCanvas({
       ctx.textBaseline = 'top';
 
       for (let i = 0; i < drops.length; i++) {
+        const pal = palettes[i];
         const y = Math.floor(drops[i]) * fontSize;
         const x = i * fontSize;
 
-        // Paint luminous trailing character right behind the head
         const prevY = y - fontSize;
         if (prevY >= 0 && prevY <= height) {
-          ctx.fillStyle = 'rgba(0, 255, 204, 0.62)';
+          ctx.fillStyle = pal.trail(0.58);
           ctx.fillText(pickGlyph(), x, prevY);
         }
 
-        // Paint bright leading glyph
         if (y >= -fontSize && y <= height) {
-          ctx.fillStyle = Math.random() > 0.72 ? '#d8fff8' : '#00ffcc';
+          ctx.fillStyle = Math.random() > 0.74 ? pal.headBright : pal.head;
           ctx.fillText(pickGlyph(), x, y);
         }
 
         drops[i] += speeds[i];
         if (y > height + fontSize * 2 && Math.random() > 0.965) {
           drops[i] = -Math.random() * 6;
-          speeds[i] = 0.45 + Math.random() * 0.85;
+          speeds[i] = 0.42 + Math.random() * 0.82;
+          palettes[i] = pickStreamPalette(rgbMode);
         }
       }
     };
@@ -150,7 +185,7 @@ export function MatrixRainCanvas({
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
     };
-  }, [fontSize]);
+  }, [fontSize, rgbMode]);
 
   return (
     <canvas
